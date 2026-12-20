@@ -93,6 +93,24 @@ button,input,textarea{font:inherit;color:inherit}
 .btn:hover{border-color:var(--muted)}
 .btn-go{background:var(--paid);color:#fff;border-color:var(--paid);font-weight:600}
 .btn-go:hover{filter:brightness(1.05);border-color:var(--paid)}
+#liveStatus{font-size:12px;margin-left:4px}
+.money{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,var(--paid-bg),#fff8d6);border:1px solid #b7e0c6;margin-bottom:10px}
+.money .ico{font-size:34px;line-height:1;filter:drop-shadow(0 1px 0 rgba(0,0,0,.08))}
+.money .amt{font-size:26px;line-height:1.1;font-weight:800;color:var(--paid-fg);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.money .capm{margin-top:3px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.blockcards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bcard{border:1px solid var(--line);border-radius:12px;padding:10px 10px 12px;cursor:pointer;background:var(--bg);text-align:left;min-height:92px}
+.bcard:hover{border-color:var(--muted)}
+.bcard[aria-current="true"]{outline:2px solid var(--select);outline-offset:1px;background:var(--panel)}
+.bcard .ico{font-size:22px;line-height:1}
+.bcard b{display:block;margin:2px 0 4px;font-size:13px}
+.bcard .vnd{font-size:15px;font-weight:800;color:var(--paid-fg);font-variant-numeric:tabular-nums}
+.bcard .muted{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
+.filtrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#fltFloor{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;min-height:34px;cursor:pointer;flex:1 1 140px}
+#fltQ{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-family:var(--mono);font-size:13px;margin:0 0 8px}
+.chip.paidchip{background:var(--paid-bg);color:var(--paid-fg)}
+.chip.paidchip:hover{border-color:var(--paid-fg)}
 .hint{margin:0;color:var(--muted);font-size:12.5px}
 .list{flex:1 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line)}
 .frow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -141,7 +159,7 @@ button,input,textarea{font:inherit;color:inherit}
 
 <header>
   <h1>Bản đồ thu tiền chung cư</h1>
-  <p class="lede">Theo file danh sách căn hộ ngày 20/12 · Block A và Block B, mỗi block 20 tầng. Số tiền lấy từ Google Sheet — có tiền thì căn xanh.</p>
+  <p class="lede">Căn xanh đã đóng · căn đỏ chưa đóng. Lọc block / tầng / mã căn bên phải — điện thoại: phía dưới.</p>
 </header>
 
 <main class="app">
@@ -157,7 +175,8 @@ button,input,textarea{font:inherit;color:inherit}
       </div>
       <label class="sw" for="ghost"><input type="checkbox" id="ghost">Làm mờ căn đã đóng</label>
       <label class="sw" for="spin"><input type="checkbox" id="spin">Tự xoay</label>
-      <button type="button" class="btn btn-go js-refresh" title="Đọc lại số tiền trên Google Sheet">↻ Refresh</button>
+      <button type="button" class="btn btn-go js-refresh" title="Đọc lại số tiền">↻ Refresh</button>
+      <span id="liveStatus" class="liveoff"></span>
     </div>
 
     <div class="stage" id="stage" role="group" aria-label="Mô hình 3D hai block A và B. Căn đã đóng màu xanh, căn chưa đóng màu đỏ.">
@@ -174,29 +193,25 @@ button,input,textarea{font:inherit;color:inherit}
   </section>
 
   <aside class="panel" aria-label="Số liệu và danh sách">
-    <section class="card" id="live" aria-label="Google Sheet">
-      <div class="livebar">
-        <h2 style="margin:0;font-size:14px;font-weight:600">Google Sheet</h2>
-        <span id="liveStatus" class="liveoff">Chưa gắn Sheet</span>
-      </div>
-      <p class="hint" style="margin-top:6px">Nhập số tiền trên Sheet (cột TIỀN). Bấm <b>Refresh</b> để đọc ngay. Trang cũng tự đọc ~20 giây. Không sửa cột Căn hộ số.</p>
-      <input id="csvUrl" type="url" placeholder="Link Google Sheet" autocomplete="off">
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn btn-go js-refresh">↻ Refresh</button>
-        <button type="button" class="btn" id="saveCsv">Gắn Sheet</button>
-        <a class="btn" href="Thu-tien-can-ho.xlsx">Tải Excel mẫu</a>
-      </div>
-    </section>
     <section class="card" id="sum"></section>
     <section class="card" id="plan" aria-label="Mặt bằng tầng"></section>
     <section class="card lst">
       <div class="lsthead">
         <div class="seg" id="tabs" role="tablist" aria-label="Chọn block"></div>
-        <button type="button" class="btn" id="copy">Sao chép danh sách</button>
+        <button type="button" class="btn" id="copy">Sao chép</button>
       </div>
-      <p class="hint">Bấm vào mã căn để tìm nó trên mô hình. Số tầng ghi trên thân thang máy. Bấm số tầng để xem mặt bằng tầng đó.</p>
+      <div class="filtrow">
+        <select id="fltFloor" aria-label="Chọn tầng"></select>
+        <div class="seg" id="fltPay" role="group" aria-label="Lọc đã đóng">
+          <button type="button" data-pay="unpaid" aria-selected="true">Chưa đóng</button>
+          <button type="button" data-pay="paid">Đã đóng</button>
+          <button type="button" data-pay="all">Tất cả</button>
+        </div>
+      </div>
+      <input id="fltQ" type="search" placeholder="Tìm căn, ví dụ A3-1-12" autocomplete="off" enterkeyhint="search">
+      <p class="hint">Bấm số tầng để xem mặt bằng. Bấm mã căn để tìm trên mô hình 3D.</p>
       <div class="list" id="list"></div>
-      <textarea id="ta" hidden readonly aria-label="Danh sách căn chưa đóng"></textarea>
+      <textarea id="ta" hidden readonly aria-label="Danh sách căn"></textarea>
     </section>
   </aside>
 </main>
@@ -210,6 +225,7 @@ button,input,textarea{font:inherit;color:inherit}
 // [block, tầng, mã căn, số thứ tự trong tầng, tiền đã đóng (0 = chưa đóng), ghi chú]
 var RAW = [["A",2,"A1-4-2",4,100000,""],["A",2,"A5-6-2",6,0,""],["A",2,"A1-5-2",5,0,""],["A",2,"A2-2-2",2,0,""],["A",2,"A2-7-2",7,100000,""],["A",2,"A3-1-2",1,100000,""],["A",2,"A3-8-2",8,0,""],["A",2,"A4-10-2",10,0,""],["A",2,"A4-9-2",9,0,""],["A",2,"A5-3-2",3,0,""],["A",3,"A1-4-3",4,100000,""],["A",3,"A1-5-3",5,100000,""],["A",3,"A2-2-3",2,100000,""],["A",3,"A2-7-3",7,100000,""],["A",3,"A3-1-3",1,100000,""],["A",3,"A3-8-3",8,100000,""],["A",3,"A4-10-3",10,100000,""],["A",3,"A4-9-3",9,100000,""],["A",3,"A5-3-3",3,100000,""],["A",3,"A5-6-3",6,200000,""],["A",5,"A1-4-5",4,0,""],["A",5,"A1-5-5",5,0,""],["A",5,"A2-2-5",2,100000,""],["A",5,"A2-7-5",7,0,""],["A",5,"A3-1-5",1,0,""],["A",5,"A3-8-5",8,0,""],["A",5,"A4-10-5",10,0,""],["A",5,"A4-9-5",9,0,""],["A",5,"A5-3-5",3,0,""],["A",5,"A5-6-5",6,0,""],["A",6,"A1-4-6",4,0,""],["A",6,"A1-5-6",5,0,""],["A",6,"A2-2-6",2,100000,""],["A",6,"A2-7-6",7,0,""],["A",6,"A3-1-6",1,0,""],["A",6,"A3-8-6",8,100000,""],["A",6,"A4-10-6",10,100000,""],["A",6,"A4-9-6",9,0,""],["A",6,"A5-3-6",3,0,""],["A",6,"A5-6-6",6,200000,""],["A",7,"A1-4-7",4,0,""],["A",7,"A1-5-7",5,0,""],["A",7,"A2-2-7",2,100000,""],["A",7,"A2-7-7",7,100000,""],["A",7,"A3-1-7",1,100000,""],["A",7,"A3-8-7",8,0,""],["A",7,"A4-10-7",10,0,""],["A",7,"A4-9-7",9,0,""],["A",7,"A5-3-7",3,0,""],["A",7,"A5-6-7",6,0,""],["A",8,"A1-4-8",4,100000,""],["A",8,"A1-5-8",5,100000,""],["A",8,"A2-2-8",2,0,""],["A",8,"A2-7-8",7,100000,""],["A",8,"A3-1-8",1,100000,""],["A",8,"A3-8-8",8,0,""],["A",8,"A4-10-8",10,0,""],["A",8,"A4-9-8",9,0,""],["A",8,"A5-3-8",3,0,""],["A",8,"A5-6-8",6,0,""],["A",9,"A1-4-9",4,100000,""],["A",9,"A1-5-9",5,0,""],["A",9,"A2-2-9",2,0,""],["A",9,"A2-7-9",7,0,""],["A",9,"A3-1-9",1,0,""],["A",9,"A3-8-9",8,0,""],["A",9,"A4-10-9",10,0,""],["A",9,"A4-9-9",9,0,""],["A",9,"A5-3-9",3,100000,""],["A",9,"A5-6-9",6,0,""],["A",10,"A1-4-10",4,0,""],["A",10,"A1-5-10",5,0,""],["A",10,"A2-2-10",2,0,""],["A",10,"A2-7-10",7,100000,""],["A",10,"A3-1-10",1,100000,""],["A",10,"A3-8-10",8,100000,""],["A",10,"A4-10-10",10,100000,""],["A",10,"A4-9-10",9,0,""],["A",10,"A5-3-10",3,100000,""],["A",10,"A5-6-10",6,100000,""],["A",11,"A1-4-11",4,100000,""],["A",11,"A1-5-11",5,0,""],["A",11,"A2-2-11",2,0,""],["A",11,"A2-7-11",7,0,""],["A",11,"A3-1-11",1,0,""],["A",11,"A3-8-11",8,0,""],["A",11,"A4-10-11",10,100000,""],["A",11,"A4-9-11",9,100000,""],["A",11,"A5-3-11",3,0,""],["A",11,"A5-6-11",6,100000,""],["A",12,"A5-6-12",6,100000,""],["A",12,"A1-4-12",4,100000,""],["A",12,"A1-5-12",5,100000,""],["A",12,"A2-2-12",2,100000,""],["A",12,"A2-7-12",7,0,""],["A",12,"A3-1-12",1,100000,""],["A",12,"A3-8-12",8,100000,""],["A",12,"A4-10-12",10,0,""],["A",12,"A4-9-12",9,0,""],["A",12,"A5-3-12",3,100000,""],["A",14,"A1-4-14",4,0,""],["A",14,"A1-5-14",5,100000,""],["A",14,"A2-2-14",2,0,""],["A",14,"A2-7-14",7,0,""],["A",14,"A3-1-14",1,0,""],["A",14,"A3-8-14",8,0,""],["A",14,"A4-10-14",10,0,""],["A",14,"A4-9-14",9,0,""],["A",14,"A5-3-14",3,0,""],["A",14,"A5-6-14",6,0,""],["A",15,"A1-4-15",4,0,""],["A",15,"A1-5-15",5,100000,""],["A",15,"A2-2-15",2,0,""],["A",15,"A2-7-15",7,0,""],["A",15,"A3-1-15",1,100000,""],["A",15,"A3-8-15",8,0,""],["A",15,"A4-10-15",10,100000,""],["A",15,"A4-9-15",9,0,""],["A",15,"A5-3-15",3,0,""],["A",15,"A5-6-15",6,100000,""],["A",16,"A1-4-16",4,0,""],["A",16,"A1-5-16",5,100000,""],["A",16,"A2-2-16",2,0,""],["A",16,"A2-7-16",7,100000,""],["A",16,"A3-1-16",1,100000,""],["A",16,"A3-8-16",8,0,""],["A",16,"A4-10-16",10,100000,""],["A",16,"A4-9-16",9,0,""],["A",16,"A5-3-16",3,0,""],["A",16,"A5-6-16",6,0,""],["A",17,"A1-4-17",4,0,""],["A",17,"A1-5-17",5,0,""],["A",17,"A2-2-17",2,0,""],["A",17,"A2-7-17",7,0,""],["A",17,"A3-1-17",1,100000,""],["A",17,"A3-8-17",8,0,""],["A",17,"A4-10-17",10,0,""],["A",17,"A4-9-17",9,0,""],["A",17,"A5-3-17",3,0,""],["A",17,"A5-6-17",6,0,""],["A",18,"A1-4-18",4,100000,""],["A",18,"A1-5-18",5,0,""],["A",18,"A2-2-18",2,200000,""],["A",18,"A2-7-18",7,0,""],["A",18,"A3-1-18",1,0,""],["A",18,"A3-8-18",8,0,""],["A",18,"A4-10-18",10,100000,""],["A",18,"A4-9-18",9,0,""],["A",18,"A5-3-18",3,100000,""],["A",18,"A5-6-18",6,100000,""],["A",19,"A1-4-19",4,100000,""],["A",19,"A1-5-19",5,0,""],["A",19,"A2-2-19",2,0,""],["A",19,"A2-7-19",7,0,""],["A",19,"A3-1-19",1,0,""],["A",19,"A3-8-19",8,0,""],["A",19,"A4-10-19",10,0,""],["A",19,"A4-9-19",9,0,""],["A",19,"A5-3-19",3,0,""],["A",19,"A5-6-19",6,0,""],["A",20,"A1-4-20",4,0,""],["A",20,"A1-5-20",5,100000,""],["A",20,"A2-2-20",2,0,""],["A",20,"A2-7-20",7,100000,""],["A",20,"A3-1-20",1,0,""],["A",20,"A3-8-20",8,100000,""],["A",20,"A4-10-20",10,100000,""],["A",20,"A4-9-20",9,100000,""],["A",20,"A5-3-20",3,100000,""],["A",20,"A5-6-20",6,0,""],["B",2,"B1-4-2",4,0,""],["B",2,"B1-5-2",5,100000,""],["B",2,"B2-2-2",2,0,""],["B",2,"B2-7-2",7,100000,""],["B",2,"B3-1-2",1,100000,""],["B",2,"B3-8-2",8,100000,""],["B",2,"B4-10-2",10,0,""],["B",2,"B4-9-2",9,0,""],["B",2,"B5-3-2",3,100000,""],["B",2,"B5-6-2",6,100000,""],["B",3,"B1-4-3",4,0,""],["B",3,"B1-5-3",5,0,""],["B",3,"B2-2-3",2,0,""],["B",3,"B2-7-3",7,0,""],["B",3,"B3-1-3",1,0,""],["B",3,"B3-8-3",8,0,""],["B",3,"B4-10-3",10,0,""],["B",3,"B4-9-3",9,0,""],["B",3,"B5-3-3",3,100000,""],["B",3,"B5-6-3",6,100000,""],["B",5,"B1-4-5",4,100000,""],["B",5,"B1-5-5",5,0,""],["B",5,"B2-2-5",2,0,""],["B",5,"B2-7-5",7,0,""],["B",5,"B3-1-5",1,0,""],["B",5,"B3-8-5",8,0,""],["B",5,"B4-10-5",10,100000,""],["B",5,"B4-9-5",9,0,""],["B",5,"B5-3-5",3,300000,""],["B",5,"B5-6-5",6,0,""],["B",6,"B1-4-6",4,200000,""],["B",6,"B1-5-6",5,100000,""],["B",6,"B2-2-6",2,0,""],["B",6,"B2-7-6",7,0,""],["B",6,"B3-1-6",1,0,""],["B",6,"B3-8-6",8,0,""],["B",6,"B4-10-6",10,0,""],["B",6,"B4-9-6",9,0,""],["B",6,"B5-3-6",3,100000,""],["B",6,"B5-6-6",6,0,""],["B",7,"B1-4-7",4,0,""],["B",7,"B1-5-7",5,0,""],["B",7,"B2-2-7",2,100000,""],["B",7,"B2-7-7",7,100000,""],["B",7,"B3-1-7",1,0,""],["B",7,"B3-8-7",8,100000,""],["B",7,"B4-10-7",10,0,""],["B",7,"B4-9-7",9,0,""],["B",7,"B5-3-7",3,100000,""],["B",7,"B5-6-7",6,0,""],["B",8,"B1-4-8",4,100000,""],["B",8,"B1-5-8",5,0,""],["B",8,"B2-2-8",2,0,""],["B",8,"B2-7-8",7,100000,""],["B",8,"B3-1-8",1,0,""],["B",8,"B3-8-8",8,100000,""],["B",8,"B4-10-8",10,0,""],["B",8,"B4-9-8",9,100000,""],["B",8,"B5-3-8",3,100000,""],["B",8,"B5-6-8",6,100000,""],["B",9,"B1-4-9",4,100000,""],["B",9,"B1-5-9",5,100000,""],["B",9,"B2-2-9",2,100000,""],["B",9,"B2-7-9",7,0,""],["B",9,"B3-1-9",1,0,""],["B",9,"B3-8-9",8,100000,""],["B",9,"B4-10-9",10,0,""],["B",9,"B4-9-9",9,0,""],["B",9,"B5-3-9",3,100000,""],["B",9,"B5-6-9",6,100000,""],["B",10,"B1-4-10",4,100000,""],["B",10,"B1-5-10",5,0,""],["B",10,"B2-2-10",2,100000,""],["B",10,"B2-7-10",7,100000,""],["B",10,"B3-1-10",1,0,""],["B",10,"B3-8-10",8,0,""],["B",10,"B4-10-10",10,200000,""],["B",10,"B4-9-10",9,200000,""],["B",10,"B5-3-10",3,0,""],["B",10,"B5-6-10",6,0,""],["B",11,"B1-4-11",4,0,""],["B",11,"B1-5-11",5,100000,""],["B",11,"B2-2-11",2,100000,""],["B",11,"B2-7-11",7,0,""],["B",11,"B3-1-11",1,0,""],["B",11,"B3-8-11",8,100000,""],["B",11,"B4-10-11",10,0,""],["B",11,"B4-9-11",9,100000,""],["B",11,"B5-3-11",3,0,""],["B",11,"B5-6-11",6,100000,""],["B",12,"B1-4-12",4,100000,""],["B",12,"B1-5-12",5,0,""],["B",12,"B2-2-12",2,0,""],["B",12,"B2-7-12",7,100000,""],["B",12,"B3-1-12",1,0,""],["B",12,"B3-8-12",8,0,""],["B",12,"B4-10-12",10,100000,""],["B",12,"B4-9-12",9,0,""],["B",12,"B5-3-12",3,100000,""],["B",12,"B5-6-12",6,200000,""],["B",14,"B1-4-14",4,100000,""],["B",14,"B1-5-14",5,100000,""],["B",14,"B2-2-14",2,100000,""],["B",14,"B2-7-14",7,0,""],["B",14,"B3-1-14",1,0,""],["B",14,"B3-8-14",8,0,""],["B",14,"B4-10-14",10,0,""],["B",14,"B4-9-14",9,0,""],["B",14,"B5-3-14",3,100000,""],["B",14,"B5-6-14",6,100000,""],["B",15,"B1-4-15",4,0,""],["B",15,"B1-5-15",5,100000,""],["B",15,"B2-2-15",2,100000,""],["B",15,"B2-7-15",7,0,""],["B",15,"B3-1-15",1,100000,""],["B",15,"B3-8-15",8,0,""],["B",15,"B4-10-15",10,100000,""],["B",15,"B4-9-15",9,100000,""],["B",15,"B5-3-15",3,100000,""],["B",15,"B5-6-15",6,0,""],["B",16,"B1-4-16",4,200000,""],["B",16,"B1-5-16",5,100000,""],["B",16,"B2-2-16",2,0,""],["B",16,"B2-7-16",7,0,""],["B",16,"B3-1-16",1,0,""],["B",16,"B3-8-16",8,0,""],["B",16,"B4-10-16",10,0,""],["B",16,"B4-9-16",9,0,""],["B",16,"B5-3-16",3,0,""],["B",16,"B5-6-16",6,0,""],["B",17,"B1-4-17",4,0,""],["B",17,"B1-5-17",5,100000,""],["B",17,"B2-2-17",2,0,""],["B",17,"B2-7-17",7,0,""],["B",17,"B3-1-17",1,100000,""],["B",17,"B3-8-17",8,0,""],["B",17,"B4-10-17",10,0,""],["B",17,"B4-9-17",9,0,""],["B",17,"B5-3-17",3,0,""],["B",17,"B5-6-17",6,100000,""],["B",18,"B1-4-18",4,100000,""],["B",18,"B1-5-18",5,100000,""],["B",18,"B2-2-18",2,0,""],["B",18,"B2-7-18",7,100000,""],["B",18,"B3-1-18",1,100000,""],["B",18,"B3-8-18",8,0,""],["B",18,"B4-10-18",10,1000000,""],["B",18,"B4-9-18",9,100000,""],["B",18,"B5-3-18",3,0,""],["B",18,"B5-6-18",6,100000,""],["B",19,"B1-4-19",4,0,""],["B",19,"B1-5-19",5,0,""],["B",19,"B2-2-19",2,100000,""],["B",19,"B2-7-19",7,0,""],["B",19,"B3-1-19",1,100000,""],["B",19,"B3-8-19",8,0,""],["B",19,"B4-10-19",10,0,""],["B",19,"B4-9-19",9,100000,""],["B",19,"B5-3-19",3,100000,""],["B",19,"B5-6-19",6,100000,""],["B",20,"B1-4-20",4,0,""],["B",20,"B1-5-20",5,0,""],["B",20,"B2-2-20",2,100000,""],["B",20,"B2-7-20",7,0,""],["B",20,"B3-1-20",1,0,""],["B",20,"B3-8-20",8,0,""],["B",20,"B4-10-20",10,100000,""],["B",20,"B4-9-20",9,0,""],["B",20,"B5-3-20",3,0,""],["B",20,"B5-6-20",6,0,""]];
 var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
 var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
 var fmt = function(n){ return new Intl.NumberFormat('vi-VN').format(n)+' đ'; };
 var reduce = false;
@@ -237,7 +253,7 @@ function rebuild(){
   Object.keys(idx).forEach(function(k){ idx[k].sort(function(a,b){return a.pos-b.pos;}); });
 }
 function renderAll(){
-  renderSummary(); renderTabs(); renderList(); renderStrip(); renderPlan();
+  renderSummary(); renderTabs(); fillFloorSelect(); renderPaySeg(); renderList(); renderStrip(); renderPlan();
 }
 function pickPlan(){
   for(var f=FLOORS; f>=1; f--){ if((idx['A'+f]||[]).some(function(u){return !u.paid;})){ state.plan.f=f; break; } }
@@ -248,37 +264,81 @@ if(legendEl && MISSING.length){
   legendEl.lastElementChild.lastChild.textContent = 'Tầng '+MISSING.join(', ')+' không có trong danh sách';
 }
 
-var state = {sel:null, tab:'A', plan:{b:'A', f:FLOORS}};
+var state = {sel:null, tab:'ALL', plan:{b:'A', f:FLOORS}, pay:'unpaid', q:'', floor:0};
 (function(){ pickPlan(); })();
 var G = null; // giao diện 3D, null nếu không có WebGL
 
 /* ---------- Bảng số liệu ---------- */
 function renderSummary(){
-  var h = '<div class="big"><span class="n">'+tot.unpaid+'</span><span class="t">căn chưa đóng</span></div>'+
-    '<p class="sub">'+tot.paid+' căn đã đóng trên '+tot.total+' căn · đã thu '+fmt(tot.sum)+'</p>';
+  var h = '<div class="money"><span class="ico" aria-hidden="true">💰</span><div><div class="amt">'+fmt(tot.sum)+'</div><div class="capm">đã thu · '+tot.paid+'/'+tot.total+' căn</div></div></div>'+
+    '<div class="big"><span class="n">'+tot.unpaid+'</span><span class="t">căn chưa đóng</span></div>'+
+    '<div class="blockcards">';
   BLOCKS.forEach(function(b){
-    var s = stats[b], pct = Math.round(s.paid/s.total*1000)/10;
-    h += '<div class="brow"><b>Block '+b+'</b><div class="bar" role="img" aria-label="Block '+b+': '+s.paid+' đã đóng, '+s.unpaid+' chưa đóng"><i style="width:'+pct+'%"></i></div><span>'+s.paid+' đã đóng · '+s.unpaid+' chưa</span></div>';
+    var s = stats[b], ico = b==='A' ? '🏢' : '🏠';
+    h += '<button type="button" class="bcard" data-b="'+b+'" aria-current="'+(state.tab===b)+'"><span class="ico">'+ico+'</span><b>Block '+b+'</b><div class="vnd">'+fmt(s.sum)+'</div><span class="muted">'+s.unpaid+' chưa đóng · '+s.paid+' đã</span></button>';
   });
+  h += '</div>';
   $('#sum').innerHTML = h;
 }
 function renderTabs(){
-  $('#tabs').innerHTML = BLOCKS.map(function(b){
-    return '<button type="button" role="tab" data-b="'+b+'" aria-selected="'+(state.tab===b)+'">Block '+b+'<span>'+stats[b].unpaid+'</span></button>';
+  var items = [
+    {id:'ALL', lab:'Tất cả', n: tot.unpaid},
+    {id:'A', lab:'Block A', n: stats.A.unpaid},
+    {id:'B', lab:'Block B', n: stats.B.unpaid}
+  ];
+  $('#tabs').innerHTML = items.map(function(it){
+    return '<button type="button" role="tab" data-b="'+it.id+'" aria-selected="'+(state.tab===it.id)+'">'+it.lab+'<span>'+it.n+'</span></button>';
   }).join('');
 }
-function renderList(){
-  var b = state.tab, h = '';
+function renderPaySeg(){
+  $$('#fltPay [data-pay]').forEach(function(btn){
+    btn.setAttribute('aria-selected', btn.dataset.pay===state.pay ? 'true' : 'false');
+  });
+}
+function fillFloorSelect(){
+  var el = $('#fltFloor'); if(!el) return;
+  var h = '<option value="0"'+(state.floor===0?' selected':'')+'>Tất cả tầng</option>';
   for(var f=FLOORS; f>=1; f--){
     if(!HAVE[f]) continue;
-    var us = idx[b+f]||[], un = us.filter(function(u){return !u.paid;});
-    h += '<div class="frow"><div class="fl" data-f="'+f+'" title="Xem mặt bằng tầng '+f+'"><b>'+f+'</b><small>'+(un.length?un.length+'/'+us.length+' chưa':'tầng')+'</small></div>';
-    if(!un.length){ h += '<div class="done">Đã đủ '+us.length+'/'+us.length}
-    else { h += '<div class="chips">'+un.map(function(u){
-      return '<button type="button" class="chip" data-code="'+u.code+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
-    }).join('')}
-    h += '</div></div>';
+    var unA = (idx['A'+f]||[]).filter(function(u){return !u.paid;}).length;
+    var unB = (idx['B'+f]||[]).filter(function(u){return !u.paid;}).length;
+    var un = state.tab==='A' ? unA : state.tab==='B' ? unB : unA+unB;
+    h += '<option value="'+f+'"'+(state.floor===f?' selected':'')+'>Tầng '+f+(un?' · '+un+' chưa':' · đủ')+'</option>';
   }
+  el.innerHTML = h;
+}
+function unitsForList(){
+  var q = (state.q||'').trim().toLowerCase();
+  return U.filter(function(u){
+    if(state.tab!=='ALL' && u.blk!==state.tab) return false;
+    if(state.floor && u.floor!==state.floor) return false;
+    if(state.pay==='unpaid' && u.paid) return false;
+    if(state.pay==='paid' && !u.paid) return false;
+    if(q && u.code.toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+}
+function renderList(){
+  var rows = unitsForList(), h = '';
+  if(!rows.length){
+    $('#list').innerHTML = '<p class="hint" style="padding:14px 0">Không có căn khớp bộ lọc.</p>';
+    return;
+  }
+  var groups = {};
+  rows.forEach(function(u){ var k=u.blk+'|'+u.floor; (groups[k]=groups[k]||[]).push(u); });
+  Object.keys(groups).sort(function(a,b){
+    var A=a.split('|'), B=b.split('|');
+    if(A[0]!==B[0]) return A[0]<B[0]?-1:1;
+    return (+B[1])-(+A[1]);
+  }).forEach(function(k){
+    var p=k.split('|'), b=p[0], f=+p[1], us=groups[k];
+    us.sort(function(a,c){ return a.pos-c.pos; });
+    var un = us.filter(function(u){ return !u.paid; }).length;
+    h += '<div class="frow"><div class="fl" data-f="'+f+'" data-b="'+b+'" title="Xem mặt bằng tầng '+f+' Block '+b+'"><b>'+f+'</b><small>Block '+b+(state.pay==='unpaid'?' · '+un+' chưa':' · '+us.length+' căn')+'</small></div>';
+    h += '<div class="chips">'+us.map(function(u){
+      return '<button type="button" class="chip'+(u.paid?' paidchip':'')+'" data-code="'+u.code+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
+    }).join('')+'</div></div>';
+  });
   $('#list').innerHTML = h;
 }
 function renderStrip(){
@@ -309,13 +369,26 @@ function renderPlan(){
     '<p class="sub" style="margin:8px 0 0">Tầng '+p.f+': '+un+' căn chưa đóng, '+(us.length-un)+' căn đã đóng</p>';
 }
 function setTab(b){
-  if(state.tab===b) return;
-  state.tab = b; state.plan.b = b; renderTabs(); renderList(); renderPlan();
+  if(state.tab===b){
+    if((b==='A'||b==='B') && G && G.view) G.view(b);
+    return;
+  }
+  state.tab = b;
+  if(b==='A'||b==='B'){
+    state.plan.b = b;
+    if(G && G.view) G.view(b);
+  }
+  renderSummary(); renderTabs(); fillFloorSelect(); renderList(); renderPlan();
 }
 function selectUnit(u, focus){
   state.sel = u;
-  if(u){ state.plan.b = u.blk; state.plan.f = u.floor; }
-  if(u && !u.paid){ setTab(u.blk); }
+  if(u){
+    state.plan.b = u.blk;
+    state.plan.f = u.floor;
+    state.floor = u.floor;
+    if(state.tab!=='ALL') state.tab = u.blk;
+  }
+  renderSummary(); renderTabs(); fillFloorSelect();
   renderStrip(); renderList(); renderPlan();
   if(u){
     var chip = $('#list .chip[data-code="'+u.code+'"]');
@@ -324,11 +397,15 @@ function selectUnit(u, focus){
   if(G) G.select(u, focus);
 }
 function listText(b){
-  var lines = ['BLOCK '+b+' - chưa đóng '+stats[b].unpaid+' căn'];
-  for(var f=FLOORS; f>=1; f--){
-    var un = (idx[b+f]||[]).filter(function(u){return !u.paid;});
-    if(un.length) lines.push('Tầng '+f+': '+un.map(function(u){return u.code;}).join(', '));
-  }
+  var blocks = b==='ALL' ? BLOCKS : [b];
+  var lines = [];
+  blocks.forEach(function(blk){
+    lines.push('BLOCK '+blk+' - chưa đóng '+stats[blk].unpaid+' căn · đã thu '+fmt(stats[blk].sum));
+    for(var f=FLOORS; f>=1; f--){
+      var un = (idx[blk+f]||[]).filter(function(u){return !u.paid;});
+      if(un.length) lines.push('Tầng '+f+': '+un.map(function(u){return u.code;}).join(', '));
+    }
+  });
   return lines.join('\n');
 }
 
@@ -337,20 +414,47 @@ renderAll();
 $('#tabs').addEventListener('click', function(e){
   var t = e.target.closest('button[data-b]'); if(!t) return; setTab(t.dataset.b);
 });
+$('#sum').addEventListener('click', function(e){
+  var t = e.target.closest('.bcard[data-b]'); if(!t) return; setTab(t.dataset.b);
+});
 $('#list').addEventListener('click', function(e){
   var fl = e.target.closest('.fl');
-  if(fl){ state.plan.b = state.tab; state.plan.f = +fl.dataset.f; renderPlan(); return; }
+  if(fl){
+    state.floor = +fl.dataset.f;
+    state.plan.f = state.floor;
+    if(fl.dataset.b) state.plan.b = fl.dataset.b;
+    fillFloorSelect(); renderPlan(); renderList();
+    return;
+  }
   var c = e.target.closest('.chip'); if(!c) return; selectUnit(byCode[c.dataset.code], true);
 });
 $('#plan').addEventListener('click', function(e){
   var c = e.target.closest('.cell'); if(!c) return; selectUnit(byCode[c.dataset.code], true);
 });
 $('#plan').addEventListener('change', function(e){
-  if(e.target.id==='planFloor'){ state.plan.f = +e.target.value; renderPlan(); }
+  if(e.target.id==='planFloor'){
+    state.plan.f = +e.target.value;
+    state.floor = state.plan.f;
+    fillFloorSelect(); renderList(); renderPlan();
+  }
+});
+$('#fltFloor').addEventListener('change', function(){
+  state.floor = +this.value;
+  if(state.floor) state.plan.f = state.floor;
+  renderList(); renderPlan();
+});
+$('#fltPay').addEventListener('click', function(e){
+  var t = e.target.closest('[data-pay]'); if(!t) return;
+  state.pay = t.dataset.pay;
+  renderPaySeg(); fillFloorSelect(); renderList();
+});
+$('#fltQ').addEventListener('input', function(){
+  state.q = this.value||'';
+  renderList();
 });
 $('#copy').addEventListener('click', function(){
   var btn = this, text = listText(state.tab), ta = $('#ta');
-  function ok(){ btn.textContent = 'Đã sao chép'; ta.hidden = true; setTimeout(function(){ btn.textContent = 'Sao chép danh sách'; }, 1800); }
+  function ok(){ btn.textContent = 'Đã sao chép'; ta.hidden = true; setTimeout(function(){ btn.textContent = 'Sao chép'; }, 1800); }
   function fail(){ ta.value = text; ta.hidden = false; ta.focus(); ta.select(); }
   try{ navigator.clipboard.writeText(text).then(ok, fail); }catch(e){ fail(); }
 });
@@ -450,18 +554,6 @@ function fetchSheet(){
   });
 }
 function startLive(){
-  var box = $('#csvUrl');
-  var url = sheetUrl();
-  if(box) box.value = url;
-  try{ if(url) localStorage.setItem('saigon-town-csv', url); }catch(e){}
-  $('#saveCsv').addEventListener('click', function(){
-    var v = toCsvUrl(($('#csvUrl').value||'').trim());
-    if(!v){ setLive('livebad', 'Dán link Sheet trước'); return; }
-    try{ localStorage.setItem('saigon-town-csv', v); }catch(e){}
-    window.SHEET_CSV = v;
-    if(box) box.value = v;
-    fetchSheet();
-  });
   document.querySelectorAll('.js-refresh').forEach(function(btn){
     btn.addEventListener('click', function(){ fetchSheet(); });
   });
@@ -627,8 +719,35 @@ function init3D(){
     scene.add(sp); o.cv = cv; o.tex = tex; labels.push(o);
   }
   BLOCKS.forEach(function(b){
-    addLabel({kind:'sign', blk:b, pw:640, ph:240, sw:8.4, sh:3.15, x:CX[b], y:FLOORS*FH+2.3});
+    addLabel({kind:'sign', blk:b, pw:1024, ph:480, sw:12.6, sh:5.9, x:CX[b], y:FLOORS*FH+4.4});
   });
+  function drawStar(c,x,y,r){
+    c.save(); c.translate(x,y); c.beginPath();
+    for(var i=0;i<10;i++){
+      var a=-Math.PI/2+i*Math.PI/5, rad=i%2?r*0.38:r;
+      if(i===0) c.moveTo(Math.cos(a)*rad, Math.sin(a)*rad);
+      else c.lineTo(Math.cos(a)*rad, Math.sin(a)*rad);
+    }
+    c.closePath(); c.fillStyle='#ffd24a'; c.fill(); c.restore();
+  }
+  function drawCoin(c,x,y,r){
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle='#f6c445'; c.fill();
+    c.strokeStyle='#c47a0a'; c.lineWidth=Math.max(4,r/8); c.stroke();
+    c.beginPath(); c.arc(x,y,r*0.72,0,Math.PI*2);
+    c.strokeStyle='#ffe9a3'; c.lineWidth=Math.max(2,r/14); c.stroke();
+    c.fillStyle='#8a4b00';
+    c.font='800 '+Math.round(r*1.05)+'px "Be Vietnam Pro",sans-serif';
+    c.textAlign='center'; c.textBaseline='middle';
+    c.fillText('đ', x, y+r*0.06);
+  }
+  function drawHouse(c,x,y,col){
+    c.fillStyle=col; c.fillRect(x-26,y-4,52,46);
+    c.fillStyle='#fff8d0';
+    for(var row=0;row<3;row++) for(var coln=0;coln<3;coln++) c.fillRect(x-18+coln*13, y+2+row*12, 8, 8);
+    c.fillStyle='#f2b200';
+    c.beginPath(); c.moveTo(x-34,y-4); c.lineTo(x,y-36); c.lineTo(x+34,y-4); c.fill();
+  }
   var css, g = function(n){ return css.getPropertyValue(n).trim(); };
   function drawLabel(L){
     var c = L.cv.getContext('2d'); c.clearRect(0,0,L.pw,L.ph);
@@ -638,10 +757,26 @@ function init3D(){
       c.fillStyle = L.dim ? g('--none') : g('--fg');
       c.fillText(L.text, L.pw/2, L.ph/2+2);
     } else {
-      c.font = '700 104px "Be Vietnam Pro", system-ui, sans-serif';
-      c.fillStyle = g('--fg'); c.fillText('BLOCK '+L.blk, L.pw/2, 84);
-      c.font = '600 50px "Be Vietnam Pro", system-ui, sans-serif';
-      c.fillStyle = g('--unpaid'); c.fillText(stats[L.blk].unpaid+' căn chưa đóng', L.pw/2, 178);
+      var s = stats[L.blk] || {sum:0, unpaid:0, paid:0};
+      c.fillStyle = 'rgba(255,255,255,0.96)';
+      rr(c, 16, 16, L.pw-32, L.ph-32, 40); c.fill();
+      c.strokeStyle = 'rgba(22,32,27,0.14)'; c.lineWidth = 5; c.stroke();
+      drawStar(c, 70, 70, 22); drawStar(c, L.pw-70, 70, 22);
+      drawStar(c, 86, L.ph-70, 16); drawStar(c, L.pw-86, L.ph-70, 16);
+      drawHouse(c, 118, 118, L.blk==='A' ? '#2b9a68' : '#1b6bff');
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '800 92px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--fg'); c.fillText('BLOCK '+L.blk, L.pw/2+36, 108);
+      drawCoin(c, 150, 250, 48);
+      c.font = '800 92px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = '#13573a';
+      c.fillText(fmt(s.sum), L.pw/2+40, 250);
+      c.font = '700 40px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--unpaid');
+      c.fillText(s.unpaid+' căn chưa đóng', L.pw/2, 350);
+      c.font = '600 30px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--muted');
+      c.fillText(s.paid+' căn đã đóng', L.pw/2, 400);
     }
     L.tex.needsUpdate = true;
   }
@@ -682,7 +817,7 @@ function init3D(){
   // điều khiển camera
   var controls = new THREE.OrbitControls(camera, dom);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.7;
-  controls.minDistance = 8; controls.maxDistance = 120; controls.maxPolarAngle = Math.PI*0.495;
+  controls.minDistance = 8; controls.maxDistance = 150; controls.maxPolarAngle = Math.PI*0.495;
   controls.screenSpacePanning = true; controls.autoRotateSpeed = 1.4;
   var tw = null;
   controls.addEventListener('start', function(){ tw = null; });
@@ -700,7 +835,7 @@ function init3D(){
   }
   function applyView(v, instant){
     var p;
-    if(v==='iso') p = pose([-0.5,0.5,1],[0,10.8,0],[44,28]);
+    if(v==='iso') p = pose([-0.5,0.52,1],[0,12.4,0],[48,34]);
     else if(v==='front') p = pose([0,0.12,-1],[0,10.8,0],[44,24]);
     else if(v==='back') p = pose([0,0.12,1],[0,10.8,0],[44,24]);
     else if(v==='top') p = pose([0.05,1,-0.25],[0,10,0],[44,14]);
@@ -734,7 +869,7 @@ function init3D(){
     hover = u;
     if(!u){ hoverBox.visible = false; tip.hidden = true; dom.style.cursor = ''; return; }
     u.mesh.getWorldPosition(hoverBox.position); u.mesh.getWorldQuaternion(hoverBox.quaternion); hoverBox.visible = true; dom.style.cursor = 'pointer';
-    tip.innerHTML = '<span class="dot" style="background:'+(u.paid?'var(--paid)':'var(--unpaid)')+'"></span><b>'+esc(u.code)+'</b> · Tầng '+u.floor+' · '+(u.paid?'Đã đóng':'Chưa đóng');
+    tip.innerHTML = '<span class="dot" style="background:'+(u.paid?'var(--paid)':'var(--unpaid)')+'"></span><b>'+esc(u.code)+'</b> · Tầng '+u.floor+' · '+(u.paid?'Đã đóng · '+fmt(u.amt):'Chưa đóng');
     tip.hidden = false;
     if(e){
       var r = host.getBoundingClientRect(), x = e.clientX-r.left+14, y = e.clientY-r.top+14;
@@ -816,7 +951,7 @@ function init3D(){
     labels.forEach(drawLabel);
     if(state.sel && state.sel.mesh) select(state.sel, false);
   }
-  G = {select:select, refreshPaid:refreshPaid};
+  G = {select:select, refreshPaid:refreshPaid, view:function(v){ applyView(v, false); }};
 }
 init3D();
 })();

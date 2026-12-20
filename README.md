@@ -8,7 +8,9 @@ https://docs.google.com/spreadsheets/d/1LpKXvJvRXZLfObfDkdEXvtiAe5hSv8ZC/edit?gi
 
 - Amount **0** → red (unpaid)
 - Amount **> 0** → green (paid)
-- **Refresh** on the page reads the Sheet now. The page also re-reads about every 20 seconds.
+- Each Block sign shows **VND collected**
+- Residents filter by Block / floor / unpaid / unit code
+- **Refresh** reads the Sheet now. The page also re-reads about every 20 seconds.
 
 Do not change **Căn hộ số**. Only edit **TIỀN**.
 
