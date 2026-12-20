@@ -1,0 +1,805 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Bản đồ thu tiền chung cư</title>
+<meta name="claude:search" content="Mô hình 3D hai tòa chung cư Block A và Block B, mỗi tòa 20 tầng. Mỗi căn ghi tên căn hộ. Căn đã đóng tiền tô xanh, căn chưa đóng tô đỏ, nhô ra khỏi mặt tòa nhà và tên căn được bôi nổi bật để dễ tìm. Mỗi tầng xếp hình chữ U với thang máy ở giữa, có mặt bằng từng tầng. Xoay, phóng to, bấm vào từng căn, xem danh sách căn chưa đóng theo tầng để đi thu tiền. Giống bản đồ nhiệt hoặc bảng theo dõi thu phí chung cư.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+<style>
+/* Concept: một khung 3D lớn bên trái (hai tòa, căn chưa đóng đỏ và nhô ra), bên phải là số liệu và danh sách căn chưa đóng theo tầng để đi thu. */
+:root{
+  --bg:#edf0ee; --panel:#ffffff; --fg:#16201b; --muted:#566660; --line:#d3dad6; --scene:#e2e8e5;
+  --paid:#2b9a68; --unpaid:#e5322d; --none:#aeb8b3; --select:#1b6bff; --slab:#bfc9c4; --grid:#c9d2ce;
+  --paid-bg:#dcf2e6; --paid-fg:#13573a; --unpaid-bg:#fde3e1; --unpaid-fg:#a3140f;
+  --edgep:#0f5636; --edgeu:#8a110d; --hl:#ffe14d; --hl-ink:#7a0b07; --core:#56635d;
+  --font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1412; --panel:#151d1a; --fg:#e8f0ec; --muted:#93a49c; --line:#26332e; --scene:#0a0f0d;
+    --paid:#2a8a5f; --unpaid:#ff4b3e; --none:#3b4742; --select:#5aa2ff; --slab:#2a3631; --grid:#18231f;
+    --paid-bg:#123020; --paid-fg:#86e3b0; --unpaid-bg:#3b1612; --unpaid-fg:#ff9a90;
+    --edgep:#5fd1a0; --edgeu:#ffb3ab;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1412; --panel:#151d1a; --fg:#e8f0ec; --muted:#93a49c; --line:#26332e; --scene:#0a0f0d;
+  --paid:#2a8a5f; --unpaid:#ff4b3e; --none:#3b4742; --select:#5aa2ff; --slab:#2a3631; --grid:#18231f;
+  --paid-bg:#123020; --paid-fg:#86e3b0; --unpaid-bg:#3b1612; --unpaid-fg:#ff9a90;
+  --edgep:#5fd1a0; --edgeu:#ffb3ab;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; display:flex; flex-direction:column; gap:12px;
+  padding-block:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--bg); color:var(--fg); font:14px/1.45 var(--font);
+}
+h1{margin:0;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:3px 0 0;color:var(--muted);font-size:13px}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}
+.left{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 11px;cursor:pointer;font-weight:500;font-size:13px;min-height:34px}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button:hover{background:var(--bg)}
+.seg button[aria-selected="true"]{background:var(--fg);color:var(--bg)}
+.sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;min-height:34px}
+.sw input{width:16px;height:16px;accent-color:var(--unpaid);margin:0}
+
+.stage{position:relative;flex:1;min-height:360px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--scene)}
+.stage canvas{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.legend{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);font-size:12px;z-index:2;max-width:calc(100% - 20px)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);z-index:1}
+.tip{position:absolute;z-index:3;pointer-events:none;padding:5px 9px;border-radius:7px;background:var(--fg);color:var(--bg);font-size:12px;white-space:nowrap}
+.tip b{font-family:var(--mono);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.strip .code{font-family:var(--mono);font-weight:600;font-size:18px}
+.strip .where,.strip .note,.hintline{color:var(--muted);font-size:13px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:12.5px}
+.pill.paid{background:var(--paid-bg);color:var(--paid-fg)}
+.pill.unpaid{background:var(--unpaid-bg);color:var(--unpaid-fg)}
+
+.panel{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0;overflow:auto}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big .n{font-size:40px;line-height:1;font-weight:700;color:var(--unpaid-fg);font-variant-numeric:tabular-nums}
+.big .t{font-size:15px;font-weight:600}
+.sub{margin:6px 0 12px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.brow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 0;font-variant-numeric:tabular-nums}
+.brow b{font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--unpaid);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--paid)}
+.brow span{font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+
+.lst{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:260px}
+.lsthead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.lsthead .seg button span{font-variant-numeric:tabular-nums;opacity:.75;margin-left:4px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:500;font-size:13px;min-height:34px}
+.btn:hover{border-color:var(--muted)}
+.hint{margin:0;color:var(--muted);font-size:12.5px}
+.list{flex:1 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line)}
+.frow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fl{display:flex;flex-direction:column;line-height:1.15}
+.fl b{font-family:var(--mono);font-size:19px;font-weight:600}
+.fl small{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+.chip{border:1px solid transparent;background:var(--unpaid-bg);color:var(--unpaid-fg);border-radius:7px;padding:3px 8px;font-family:var(--mono);font-weight:500;font-size:12.5px;cursor:pointer;min-height:28px}
+.chip:hover{border-color:var(--unpaid-fg)}
+.chip[aria-current="true"]{outline:2px solid var(--select);outline-offset:1px}
+.done{color:var(--paid-fg);font-weight:600;font-size:13px;align-self:center}
+#ta{width:100%;height:120px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font-family:var(--mono);font-size:12px}
+#csvUrl{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font-family:var(--mono);font-size:12px;margin:8px 0}
+.livebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.liveok{color:var(--paid-fg);font-weight:600;font-size:12.5px}
+.livewait,.liveoff{color:var(--muted);font-size:12.5px}
+.livebad{color:var(--unpaid-fg);font-weight:600;font-size:12.5px}
+
+
+.fl{cursor:pointer}
+.planhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.planhead h2{margin:0;font-size:14px;font-weight:600}
+.planhead select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;min-height:32px;cursor:pointer}
+.uplan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:40px 24px repeat(3,36px);gap:4px}
+.court,.corr,.lift{display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:6px;margin:0;padding:0}
+.court{color:var(--muted);border:1px dashed var(--line)}
+.corr{color:var(--muted);background:var(--bg);border:1px solid var(--line)}
+.lift{background:var(--core);color:#fff;font-weight:600;font-size:10.5px}
+.cell{border:1px solid transparent;border-radius:6px;padding:8px 0;font-family:var(--mono);font-size:10.5px;font-weight:500;cursor:pointer;text-align:center;min-height:36px;overflow:hidden;white-space:nowrap}
+.cell.paid{background:var(--paid-bg);color:var(--paid-fg);font-weight:700}
+.cell.unpaid{background:var(--hl);color:var(--hl-ink);font-weight:600;border-color:var(--unpaid)}
+.cell[aria-current="true"]{outline:2px solid var(--select);outline-offset:1px}
+.corr{margin:4px 0;padding:5px;text-align:center;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
+.cap{margin:2px 0 4px;font-size:11px;color:var(--muted)}
+.cap.b{margin:4px 0 0}
+@media (max-width:900px){
+  html,body{height:auto}
+  .app{grid-template-columns:minmax(0,1fr);flex:none}
+  .stage{flex:none;height:min(62vh,540px);min-height:340px}
+  .panel{overflow:visible}
+  .list{overflow:visible}
+  h1{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header>
+  <h1>Bản đồ thu tiền chung cư</h1>
+  <p class="lede">Theo file danh sách căn hộ ngày 20/12 · Block A và Block B, mỗi block 20 tầng. Số tiền lấy từ Google Sheet — có tiền thì căn xanh.</p>
+</header>
+
+<main class="app">
+  <section class="left" aria-label="Mô hình 3D">
+    <div class="toolbar">
+      <div class="seg" id="views" role="group" aria-label="Góc nhìn">
+        <button type="button" data-v="iso">Vào chữ U</button>
+        <button type="button" data-v="front">Mặt trước</button>
+        <button type="button" data-v="back">Mặt sau</button>
+        <button type="button" data-v="top">Từ trên</button>
+        <button type="button" data-v="A">Block A</button>
+        <button type="button" data-v="B">Block B</button>
+      </div>
+      <label class="sw" for="ghost"><input type="checkbox" id="ghost">Làm mờ căn đã đóng</label>
+      <label class="sw" for="spin"><input type="checkbox" id="spin">Tự xoay</label>
+    </div>
+
+    <div class="stage" id="stage" role="group" aria-label="Mô hình 3D hai block A và B. Căn đã đóng màu xanh, căn chưa đóng màu đỏ.">
+      <div class="legend">
+        <span><i style="background:var(--paid)"></i>Đã đóng</span>
+        <span><i style="background:var(--unpaid)"></i>Chưa đóng (nhô ra)</span>
+        <span><i style="background:var(--none)"></i>Tầng không có trong danh sách</span>
+      </div>
+      <div class="msg" id="msg">Đang tải mô hình 3D…</div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+
+    <div class="strip" id="strip" aria-live="polite"></div>
+  </section>
+
+  <aside class="panel" aria-label="Số liệu và danh sách">
+    <section class="card" id="live" aria-label="Google Sheet">
+      <div class="livebar">
+        <h2 style="margin:0;font-size:14px;font-weight:600">Google Sheet</h2>
+        <span id="liveStatus" class="liveoff">Chưa gắn Sheet</span>
+      </div>
+      <p class="hint" style="margin-top:6px">Nhập số tiền trên Sheet. Trang tự đọc lại ~20 giây. Google đôi khi chậm 1–2 phút. Không sửa cột Mã căn.</p>
+      <input id="csvUrl" type="url" placeholder="Dán link CSV (File → Share → Publish to web → CSV)" autocomplete="off">
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn" id="saveCsv">Gắn Sheet</button>
+        <a class="btn" href="Thu-tien-can-ho.xlsx">Tải Excel mẫu</a>
+      </div>
+    </section>
+    <section class="card" id="sum"></section>
+    <section class="card" id="plan" aria-label="Mặt bằng tầng"></section>
+    <section class="card lst">
+      <div class="lsthead">
+        <div class="seg" id="tabs" role="tablist" aria-label="Chọn block"></div>
+        <button type="button" class="btn" id="copy">Sao chép danh sách</button>
+      </div>
+      <p class="hint">Bấm vào mã căn để tìm nó trên mô hình. Số tầng ghi trên thân thang máy. Bấm số tầng để xem mặt bằng tầng đó.</p>
+      <div class="list" id="list"></div>
+      <textarea id="ta" hidden readonly aria-label="Danh sách căn chưa đóng"></textarea>
+    </section>
+  </aside>
+</main>
+
+<script src="sheet-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+// [block, tầng, mã căn, số thứ tự trong tầng, tiền đã đóng (0 = chưa đóng), ghi chú]
+var RAW = [["A",2,"A1-4-2",4,100000,""],["A",2,"A5-6-2",6,0,""],["A",2,"A1-5-2",5,0,""],["A",2,"A2-2-2",2,0,""],["A",2,"A2-7-2",7,100000,""],["A",2,"A3-1-2",1,100000,""],["A",2,"A3-8-2",8,0,""],["A",2,"A4-10-2",10,0,""],["A",2,"A4-9-2",9,0,""],["A",2,"A5-3-2",3,0,""],["A",3,"A1-4-3",4,100000,""],["A",3,"A1-5-3",5,100000,""],["A",3,"A2-2-3",2,100000,""],["A",3,"A2-7-3",7,100000,""],["A",3,"A3-1-3",1,100000,""],["A",3,"A3-8-3",8,100000,""],["A",3,"A4-10-3",10,100000,""],["A",3,"A4-9-3",9,100000,""],["A",3,"A5-3-3",3,100000,""],["A",3,"A5-6-3",6,200000,""],["A",5,"A1-4-5",4,0,""],["A",5,"A1-5-5",5,0,""],["A",5,"A2-2-5",2,100000,""],["A",5,"A2-7-5",7,0,""],["A",5,"A3-1-5",1,0,""],["A",5,"A3-8-5",8,0,""],["A",5,"A4-10-5",10,0,""],["A",5,"A4-9-5",9,0,""],["A",5,"A5-3-5",3,0,""],["A",5,"A5-6-5",6,0,""],["A",6,"A1-4-6",4,0,""],["A",6,"A1-5-6",5,0,""],["A",6,"A2-2-6",2,100000,""],["A",6,"A2-7-6",7,0,""],["A",6,"A3-1-6",1,0,""],["A",6,"A3-8-6",8,100000,""],["A",6,"A4-10-6",10,100000,""],["A",6,"A4-9-6",9,0,""],["A",6,"A5-3-6",3,0,""],["A",6,"A5-6-6",6,200000,""],["A",7,"A1-4-7",4,0,""],["A",7,"A1-5-7",5,0,""],["A",7,"A2-2-7",2,100000,""],["A",7,"A2-7-7",7,100000,""],["A",7,"A3-1-7",1,100000,""],["A",7,"A3-8-7",8,0,""],["A",7,"A4-10-7",10,0,""],["A",7,"A4-9-7",9,0,""],["A",7,"A5-3-7",3,0,""],["A",7,"A5-6-7",6,0,""],["A",8,"A1-4-8",4,100000,""],["A",8,"A1-5-8",5,100000,""],["A",8,"A2-2-8",2,0,""],["A",8,"A2-7-8",7,100000,""],["A",8,"A3-1-8",1,100000,""],["A",8,"A3-8-8",8,0,""],["A",8,"A4-10-8",10,0,""],["A",8,"A4-9-8",9,0,""],["A",8,"A5-3-8",3,0,""],["A",8,"A5-6-8",6,0,""],["A",9,"A1-4-9",4,100000,""],["A",9,"A1-5-9",5,0,""],["A",9,"A2-2-9",2,0,""],["A",9,"A2-7-9",7,0,""],["A",9,"A3-1-9",1,0,""],["A",9,"A3-8-9",8,0,""],["A",9,"A4-10-9",10,0,""],["A",9,"A4-9-9",9,0,""],["A",9,"A5-3-9",3,100000,""],["A",9,"A5-6-9",6,0,""],["A",10,"A1-4-10",4,0,""],["A",10,"A1-5-10",5,0,""],["A",10,"A2-2-10",2,0,""],["A",10,"A2-7-10",7,100000,""],["A",10,"A3-1-10",1,100000,""],["A",10,"A3-8-10",8,100000,""],["A",10,"A4-10-10",10,100000,""],["A",10,"A4-9-10",9,0,""],["A",10,"A5-3-10",3,100000,""],["A",10,"A5-6-10",6,100000,""],["A",11,"A1-4-11",4,100000,""],["A",11,"A1-5-11",5,0,""],["A",11,"A2-2-11",2,0,""],["A",11,"A2-7-11",7,0,""],["A",11,"A3-1-11",1,0,""],["A",11,"A3-8-11",8,0,""],["A",11,"A4-10-11",10,100000,""],["A",11,"A4-9-11",9,100000,""],["A",11,"A5-3-11",3,0,""],["A",11,"A5-6-11",6,100000,""],["A",12,"A5-6-12",6,100000,""],["A",12,"A1-4-12",4,100000,""],["A",12,"A1-5-12",5,100000,""],["A",12,"A2-2-12",2,100000,""],["A",12,"A2-7-12",7,0,""],["A",12,"A3-1-12",1,100000,""],["A",12,"A3-8-12",8,100000,""],["A",12,"A4-10-12",10,0,""],["A",12,"A4-9-12",9,0,""],["A",12,"A5-3-12",3,100000,""],["A",14,"A1-4-14",4,0,""],["A",14,"A1-5-14",5,100000,""],["A",14,"A2-2-14",2,0,""],["A",14,"A2-7-14",7,0,""],["A",14,"A3-1-14",1,0,""],["A",14,"A3-8-14",8,0,""],["A",14,"A4-10-14",10,0,""],["A",14,"A4-9-14",9,0,""],["A",14,"A5-3-14",3,0,""],["A",14,"A5-6-14",6,0,""],["A",15,"A1-4-15",4,0,""],["A",15,"A1-5-15",5,100000,""],["A",15,"A2-2-15",2,0,""],["A",15,"A2-7-15",7,0,""],["A",15,"A3-1-15",1,100000,""],["A",15,"A3-8-15",8,0,""],["A",15,"A4-10-15",10,100000,""],["A",15,"A4-9-15",9,0,""],["A",15,"A5-3-15",3,0,""],["A",15,"A5-6-15",6,100000,""],["A",16,"A1-4-16",4,0,""],["A",16,"A1-5-16",5,100000,""],["A",16,"A2-2-16",2,0,""],["A",16,"A2-7-16",7,100000,""],["A",16,"A3-1-16",1,100000,""],["A",16,"A3-8-16",8,0,""],["A",16,"A4-10-16",10,100000,""],["A",16,"A4-9-16",9,0,""],["A",16,"A5-3-16",3,0,""],["A",16,"A5-6-16",6,0,""],["A",17,"A1-4-17",4,0,""],["A",17,"A1-5-17",5,0,""],["A",17,"A2-2-17",2,0,""],["A",17,"A2-7-17",7,0,""],["A",17,"A3-1-17",1,100000,""],["A",17,"A3-8-17",8,0,""],["A",17,"A4-10-17",10,0,""],["A",17,"A4-9-17",9,0,""],["A",17,"A5-3-17",3,0,""],["A",17,"A5-6-17",6,0,""],["A",18,"A1-4-18",4,100000,""],["A",18,"A1-5-18",5,0,""],["A",18,"A2-2-18",2,200000,""],["A",18,"A2-7-18",7,0,""],["A",18,"A3-1-18",1,0,""],["A",18,"A3-8-18",8,0,""],["A",18,"A4-10-18",10,100000,""],["A",18,"A4-9-18",9,0,""],["A",18,"A5-3-18",3,100000,""],["A",18,"A5-6-18",6,100000,""],["A",19,"A1-4-19",4,100000,""],["A",19,"A1-5-19",5,0,""],["A",19,"A2-2-19",2,0,""],["A",19,"A2-7-19",7,0,""],["A",19,"A3-1-19",1,0,""],["A",19,"A3-8-19",8,0,""],["A",19,"A4-10-19",10,0,""],["A",19,"A4-9-19",9,0,""],["A",19,"A5-3-19",3,0,""],["A",19,"A5-6-19",6,0,""],["A",20,"A1-4-20",4,0,""],["A",20,"A1-5-20",5,100000,""],["A",20,"A2-2-20",2,0,""],["A",20,"A2-7-20",7,100000,""],["A",20,"A3-1-20",1,0,""],["A",20,"A3-8-20",8,100000,""],["A",20,"A4-10-20",10,100000,""],["A",20,"A4-9-20",9,100000,""],["A",20,"A5-3-20",3,100000,""],["A",20,"A5-6-20",6,0,""],["B",2,"B1-4-2",4,0,""],["B",2,"B1-5-2",5,100000,""],["B",2,"B2-2-2",2,0,""],["B",2,"B2-7-2",7,100000,""],["B",2,"B3-1-2",1,100000,""],["B",2,"B3-8-2",8,100000,""],["B",2,"B4-10-2",10,0,""],["B",2,"B4-9-2",9,0,""],["B",2,"B5-3-2",3,100000,""],["B",2,"B5-6-2",6,100000,""],["B",3,"B1-4-3",4,0,""],["B",3,"B1-5-3",5,0,""],["B",3,"B2-2-3",2,0,""],["B",3,"B2-7-3",7,0,""],["B",3,"B3-1-3",1,0,""],["B",3,"B3-8-3",8,0,""],["B",3,"B4-10-3",10,0,""],["B",3,"B4-9-3",9,0,""],["B",3,"B5-3-3",3,100000,""],["B",3,"B5-6-3",6,100000,""],["B",5,"B1-4-5",4,100000,""],["B",5,"B1-5-5",5,0,""],["B",5,"B2-2-5",2,0,""],["B",5,"B2-7-5",7,0,""],["B",5,"B3-1-5",1,0,""],["B",5,"B3-8-5",8,0,""],["B",5,"B4-10-5",10,100000,""],["B",5,"B4-9-5",9,0,""],["B",5,"B5-3-5",3,300000,""],["B",5,"B5-6-5",6,0,""],["B",6,"B1-4-6",4,200000,""],["B",6,"B1-5-6",5,100000,""],["B",6,"B2-2-6",2,0,""],["B",6,"B2-7-6",7,0,""],["B",6,"B3-1-6",1,0,""],["B",6,"B3-8-6",8,0,""],["B",6,"B4-10-6",10,0,""],["B",6,"B4-9-6",9,0,""],["B",6,"B5-3-6",3,100000,""],["B",6,"B5-6-6",6,0,""],["B",7,"B1-4-7",4,0,""],["B",7,"B1-5-7",5,0,""],["B",7,"B2-2-7",2,100000,""],["B",7,"B2-7-7",7,100000,""],["B",7,"B3-1-7",1,0,""],["B",7,"B3-8-7",8,100000,""],["B",7,"B4-10-7",10,0,""],["B",7,"B4-9-7",9,0,""],["B",7,"B5-3-7",3,100000,""],["B",7,"B5-6-7",6,0,""],["B",8,"B1-4-8",4,100000,""],["B",8,"B1-5-8",5,0,""],["B",8,"B2-2-8",2,0,""],["B",8,"B2-7-8",7,100000,""],["B",8,"B3-1-8",1,0,""],["B",8,"B3-8-8",8,100000,""],["B",8,"B4-10-8",10,0,""],["B",8,"B4-9-8",9,100000,""],["B",8,"B5-3-8",3,100000,""],["B",8,"B5-6-8",6,100000,""],["B",9,"B1-4-9",4,100000,""],["B",9,"B1-5-9",5,100000,""],["B",9,"B2-2-9",2,100000,""],["B",9,"B2-7-9",7,0,""],["B",9,"B3-1-9",1,0,""],["B",9,"B3-8-9",8,100000,""],["B",9,"B4-10-9",10,0,""],["B",9,"B4-9-9",9,0,""],["B",9,"B5-3-9",3,100000,""],["B",9,"B5-6-9",6,100000,""],["B",10,"B1-4-10",4,100000,""],["B",10,"B1-5-10",5,0,""],["B",10,"B2-2-10",2,100000,""],["B",10,"B2-7-10",7,100000,""],["B",10,"B3-1-10",1,0,""],["B",10,"B3-8-10",8,0,""],["B",10,"B4-10-10",10,200000,""],["B",10,"B4-9-10",9,200000,""],["B",10,"B5-3-10",3,0,""],["B",10,"B5-6-10",6,0,""],["B",11,"B1-4-11",4,0,""],["B",11,"B1-5-11",5,100000,""],["B",11,"B2-2-11",2,100000,""],["B",11,"B2-7-11",7,0,""],["B",11,"B3-1-11",1,0,""],["B",11,"B3-8-11",8,100000,""],["B",11,"B4-10-11",10,0,""],["B",11,"B4-9-11",9,100000,""],["B",11,"B5-3-11",3,0,""],["B",11,"B5-6-11",6,100000,""],["B",12,"B1-4-12",4,100000,""],["B",12,"B1-5-12",5,0,""],["B",12,"B2-2-12",2,0,""],["B",12,"B2-7-12",7,100000,""],["B",12,"B3-1-12",1,0,""],["B",12,"B3-8-12",8,0,""],["B",12,"B4-10-12",10,100000,""],["B",12,"B4-9-12",9,0,""],["B",12,"B5-3-12",3,100000,""],["B",12,"B5-6-12",6,200000,""],["B",14,"B1-4-14",4,100000,""],["B",14,"B1-5-14",5,100000,""],["B",14,"B2-2-14",2,100000,""],["B",14,"B2-7-14",7,0,""],["B",14,"B3-1-14",1,0,""],["B",14,"B3-8-14",8,0,""],["B",14,"B4-10-14",10,0,""],["B",14,"B4-9-14",9,0,""],["B",14,"B5-3-14",3,100000,""],["B",14,"B5-6-14",6,100000,""],["B",15,"B1-4-15",4,0,""],["B",15,"B1-5-15",5,100000,""],["B",15,"B2-2-15",2,100000,""],["B",15,"B2-7-15",7,0,""],["B",15,"B3-1-15",1,100000,""],["B",15,"B3-8-15",8,0,""],["B",15,"B4-10-15",10,100000,""],["B",15,"B4-9-15",9,100000,""],["B",15,"B5-3-15",3,100000,""],["B",15,"B5-6-15",6,0,""],["B",16,"B1-4-16",4,200000,""],["B",16,"B1-5-16",5,100000,""],["B",16,"B2-2-16",2,0,""],["B",16,"B2-7-16",7,0,""],["B",16,"B3-1-16",1,0,""],["B",16,"B3-8-16",8,0,""],["B",16,"B4-10-16",10,0,""],["B",16,"B4-9-16",9,0,""],["B",16,"B5-3-16",3,0,""],["B",16,"B5-6-16",6,0,""],["B",17,"B1-4-17",4,0,""],["B",17,"B1-5-17",5,100000,""],["B",17,"B2-2-17",2,0,""],["B",17,"B2-7-17",7,0,""],["B",17,"B3-1-17",1,100000,""],["B",17,"B3-8-17",8,0,""],["B",17,"B4-10-17",10,0,""],["B",17,"B4-9-17",9,0,""],["B",17,"B5-3-17",3,0,""],["B",17,"B5-6-17",6,100000,""],["B",18,"B1-4-18",4,100000,""],["B",18,"B1-5-18",5,100000,""],["B",18,"B2-2-18",2,0,""],["B",18,"B2-7-18",7,100000,""],["B",18,"B3-1-18",1,100000,""],["B",18,"B3-8-18",8,0,""],["B",18,"B4-10-18",10,1000000,""],["B",18,"B4-9-18",9,100000,""],["B",18,"B5-3-18",3,0,""],["B",18,"B5-6-18",6,100000,""],["B",19,"B1-4-19",4,0,""],["B",19,"B1-5-19",5,0,""],["B",19,"B2-2-19",2,100000,""],["B",19,"B2-7-19",7,0,""],["B",19,"B3-1-19",1,100000,""],["B",19,"B3-8-19",8,0,""],["B",19,"B4-10-19",10,0,""],["B",19,"B4-9-19",9,100000,""],["B",19,"B5-3-19",3,100000,""],["B",19,"B5-6-19",6,100000,""],["B",20,"B1-4-20",4,0,""],["B",20,"B1-5-20",5,0,""],["B",20,"B2-2-20",2,100000,""],["B",20,"B2-7-20",7,0,""],["B",20,"B3-1-20",1,0,""],["B",20,"B3-8-20",8,0,""],["B",20,"B4-10-20",10,100000,""],["B",20,"B4-9-20",9,0,""],["B",20,"B5-3-20",3,0,""],["B",20,"B5-6-20",6,0,""]];
+var $ = function(s){ return document.querySelector(s); };
+var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
+var fmt = function(n){ return new Intl.NumberFormat('vi-VN').format(n)+' đ'; };
+var reduce = false;
+try{ reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+
+var U = RAW.map(function(r){ return {blk:r[0],floor:r[1],code:r[2],pos:r[3],amt:r[4],note:r[5]||'',paid:r[4]>0}; });
+var BLOCKS = ['A','B'], FLOORS = 20;
+var HAVE = {}; U.forEach(function(u){ HAVE[u.floor]=true; });
+var MISSING = []; for(var f=1; f<=FLOORS; f++){ if(!HAVE[f]) MISSING.push(f); }
+var byCode = {}, stats = {}, tot = {}, idx = {};
+function rebuild(){
+  byCode = {};
+  U.forEach(function(u){ u.paid = +u.amt>0; byCode[u.code]=u; });
+  stats = {};
+  BLOCKS.forEach(function(b){
+    var us = U.filter(function(u){return u.blk===b;});
+    var paid = us.filter(function(u){return u.paid;});
+    stats[b] = {total:us.length, paid:paid.length, unpaid:us.length-paid.length, sum:paid.reduce(function(s,u){return s+u.amt;},0)};
+  });
+  tot = {
+    total: stats.A.total+stats.B.total, paid: stats.A.paid+stats.B.paid,
+    unpaid: stats.A.unpaid+stats.B.unpaid, sum: stats.A.sum+stats.B.sum
+  };
+  idx = {}; U.forEach(function(u){ var k=u.blk+u.floor; (idx[k]=idx[k]||[]).push(u); });
+  Object.keys(idx).forEach(function(k){ idx[k].sort(function(a,b){return a.pos-b.pos;}); });
+}
+function renderAll(){
+  renderSummary(); renderTabs(); renderList(); renderStrip(); renderPlan();
+}
+function pickPlan(){
+  for(var f=FLOORS; f>=1; f--){ if((idx['A'+f]||[]).some(function(u){return !u.paid;})){ state.plan.f=f; break; } }
+}
+rebuild();
+var legendEl = document.querySelector('.legend');
+if(legendEl && MISSING.length){
+  legendEl.lastElementChild.lastChild.textContent = 'Tầng '+MISSING.join(', ')+' không có trong danh sách';
+}
+
+var state = {sel:null, tab:'A', plan:{b:'A', f:FLOORS}};
+(function(){ pickPlan(); })();
+var G = null; // giao diện 3D, null nếu không có WebGL
+
+/* ---------- Bảng số liệu ---------- */
+function renderSummary(){
+  var h = '<div class="big"><span class="n">'+tot.unpaid+'</span><span class="t">căn chưa đóng</span></div>'+
+    '<p class="sub">'+tot.paid+' căn đã đóng trên '+tot.total+' căn · đã thu '+fmt(tot.sum)+'</p>';
+  BLOCKS.forEach(function(b){
+    var s = stats[b], pct = Math.round(s.paid/s.total*1000)/10;
+    h += '<div class="brow"><b>Block '+b+'</b><div class="bar" role="img" aria-label="Block '+b+': '+s.paid+' đã đóng, '+s.unpaid+' chưa đóng"><i style="width:'+pct+'%"></i></div><span>'+s.paid+' đã đóng · '+s.unpaid+' chưa</span></div>';
+  });
+  $('#sum').innerHTML = h;
+}
+function renderTabs(){
+  $('#tabs').innerHTML = BLOCKS.map(function(b){
+    return '<button type="button" role="tab" data-b="'+b+'" aria-selected="'+(state.tab===b)+'">Block '+b+'<span>'+stats[b].unpaid+'</span></button>';
+  }).join('');
+}
+function renderList(){
+  var b = state.tab, h = '';
+  for(var f=FLOORS; f>=1; f--){
+    if(!HAVE[f]) continue;
+    var us = idx[b+f]||[], un = us.filter(function(u){return !u.paid;});
+    h += '<div class="frow"><div class="fl" data-f="'+f+'" title="Xem mặt bằng tầng '+f+'"><b>'+f+'</b><small>'+(un.length?un.length+'/'+us.length+' chưa':'tầng')+'</small></div>';
+    if(!un.length){ h += '<div class="done">Đã đủ '+us.length+'/'+us.length}
+    else { h += '<div class="chips">'+un.map(function(u){
+      return '<button type="button" class="chip" data-code="'+u.code+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
+    }).join('')}
+    h += '</div></div>';
+  }
+  $('#list').innerHTML = h;
+}
+function renderStrip(){
+  var u = state.sel, el = $('#strip');
+  if(!u){ el.innerHTML = '<span class="hintline">Bấm vào một căn trên mô hình hoặc trong danh sách để xem chi tiết. Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to.</span>'; return; }
+  el.innerHTML = '<span class="code">'+esc(u.code)+'</span><span class="where">Block '+u.blk+' · Tầng '+u.floor+'</span>'+
+    '<span class="pill '+(u.paid?'paid':'unpaid')+'">'+(u.paid?'Đã đóng · '+fmt(u.amt):'Chưa đóng')+'</span>'+
+    (u.note?'<span class="note">Ghi chú: '+esc(u.note)+'</span>':'');
+}
+function renderPlan(){
+  var el = $('#plan'), p = state.plan, us = idx[p.b+p.f]||[], by = {};
+  us.forEach(function(u){ by[u.pos]=u; });
+  function cell(k, col, row){
+    var u = by[k]; if(!u) return '';
+    return '<button type="button" class="cell '+(u.paid?'paid':'unpaid')+'" style="grid-column:'+col+';grid-row:'+row+'" data-code="'+u.code+'" title="'+(u.paid?'Đã đóng':'Chưa đóng')+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
+  }
+  var opts = '';
+  for(var f=FLOORS; f>=1; f--){ if(HAVE[f]) opts += '<option value="'+f+'"'+(f===p.f?' selected':'')+'>Tầng '+f+'</option>'; }
+  var un = us.filter(function(u){return !u.paid;}).length, g = '';
+  g += cell(6,1,1)+cell(5,2,1)+'<div class="lift" style="grid-column:3;grid-row:1">Thang máy</div>'+cell(4,4,1)+cell(3,5,1);
+  g += '<div class="corr" style="grid-column:1/6;grid-row:2">Hành lang</div>';
+  [7,8,9].forEach(function(k,i){ g += cell(k,1,i+3); });
+  [2,1,10].forEach(function(k,i){ g += cell(k,5,i+3); });
+  g += '<div class="court" style="grid-column:3;grid-row:3/6">Sân trong</div>';
+  g += '<div class="corr" style="grid-column:2;grid-row:3/6"></div><div class="corr" style="grid-column:4;grid-row:3/6"></div>';
+  el.innerHTML = '<div class="planhead"><h2>Mặt bằng Block '+p.b+'</h2><select id="planFloor" aria-label="Chọn tầng">'+opts+'</select></div>'+
+    '<div class="cap">Đáy chữ U, thang máy ở giữa</div><div class="uplan">'+g+'</div><div class="cap b">Chữ U mở ra phía này</div>'+
+    '<p class="sub" style="margin:8px 0 0">Tầng '+p.f+': '+un+' căn chưa đóng, '+(us.length-un)+' căn đã đóng</p>';
+}
+function setTab(b){
+  if(state.tab===b) return;
+  state.tab = b; state.plan.b = b; renderTabs(); renderList(); renderPlan();
+}
+function selectUnit(u, focus){
+  state.sel = u;
+  if(u){ state.plan.b = u.blk; state.plan.f = u.floor; }
+  if(u && !u.paid){ setTab(u.blk); }
+  renderStrip(); renderList(); renderPlan();
+  if(u){
+    var chip = $('#list .chip[data-code="'+u.code+'"]');
+    if(chip && focus){ try{ chip.scrollIntoView({block:'nearest'}); }catch(e){} }
+  }
+  if(G) G.select(u, focus);
+}
+function listText(b){
+  var lines = ['BLOCK '+b+' - chưa đóng '+stats[b].unpaid+' căn'];
+  for(var f=FLOORS; f>=1; f--){
+    var un = (idx[b+f]||[]).filter(function(u){return !u.paid;});
+    if(un.length) lines.push('Tầng '+f+': '+un.map(function(u){return u.code;}).join(', '));
+  }
+  return lines.join('\n');
+}
+
+renderAll();
+
+$('#tabs').addEventListener('click', function(e){
+  var t = e.target.closest('button[data-b]'); if(!t) return; setTab(t.dataset.b);
+});
+$('#list').addEventListener('click', function(e){
+  var fl = e.target.closest('.fl');
+  if(fl){ state.plan.b = state.tab; state.plan.f = +fl.dataset.f; renderPlan(); return; }
+  var c = e.target.closest('.chip'); if(!c) return; selectUnit(byCode[c.dataset.code], true);
+});
+$('#plan').addEventListener('click', function(e){
+  var c = e.target.closest('.cell'); if(!c) return; selectUnit(byCode[c.dataset.code], true);
+});
+$('#plan').addEventListener('change', function(e){
+  if(e.target.id==='planFloor'){ state.plan.f = +e.target.value; renderPlan(); }
+});
+$('#copy').addEventListener('click', function(){
+  var btn = this, text = listText(state.tab), ta = $('#ta');
+  function ok(){ btn.textContent = 'Đã sao chép'; ta.hidden = true; setTimeout(function(){ btn.textContent = 'Sao chép danh sách'; }, 1800); }
+  function fail(){ ta.value = text; ta.hidden = false; ta.focus(); ta.select(); }
+  try{ navigator.clipboard.writeText(text).then(ok, fail); }catch(e){ fail(); }
+});
+
+function parseAmt(s){
+  var n = parseInt(String(s==null?'':s).replace(/[^\d]/g,''), 10);
+  return isNaN(n) ? 0 : n;
+}
+function parseCSV(text){
+  text = String(text||'').replace(/^﻿/, '');
+  var rows = [], row = [], cur = '', q = false;
+  for(var i=0; i<text.length; i++){
+    var c = text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; }
+      else cur += c;
+    } else if(c==='"') q = true;
+    else if(c===','){ row.push(cur); cur=''; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; }
+    else if(c!=='\r') cur += c;
+  }
+  if(cur.length || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function mapFromRows(rows){
+  if(!rows.length) return {};
+  var h = rows[0].map(function(x){ return String(x).trim().toLowerCase(); });
+  var iCode = 0, iAmt = 4, iNote = 5, start = 1;
+  for(var i=0;i<h.length;i++){
+    if(/mã căn|ma can|^code$|unit/.test(h[i])) iCode = i;
+    if(/tiền|tien|amount|paid|số tiền/.test(h[i])) iAmt = i;
+    if(/ghi chú|ghi chu|note/.test(h[i])) iNote = i;
+  }
+  if(!/mã|ma can|code|unit/.test(h[iCode])) start = 0;
+  var out = {};
+  for(var r=start; r<rows.length; r++){
+    var code = String((rows[r]||[])[iCode]||'').trim();
+    if(!code || /mã căn/i.test(code)) continue;
+    out[code] = { amt: parseAmt(rows[r][iAmt]), note: String((rows[r][iNote]==null?'':rows[r][iNote])) };
+  }
+  return out;
+}
+function sheetUrl(){
+  try{
+    var saved = localStorage.getItem('saigon-town-csv');
+    if(saved) return saved;
+  }catch(e){}
+  return (window.SHEET_CSV || '').trim();
+}
+function setLive(kind, text){
+  var el = $('#liveStatus'); if(!el) return;
+  el.className = kind; el.textContent = text;
+}
+function applySheet(map){
+  var n = 0;
+  U.forEach(function(u){
+    var hit = map[u.code];
+    if(!hit) return;
+    u.amt = hit.amt;
+    if(hit.note != null) u.note = hit.note;
+    n++;
+  });
+  if(!n) return 0;
+  rebuild();
+  renderAll();
+  if(G && G.refreshPaid) G.refreshPaid();
+  return n;
+}
+function fetchSheet(){
+  var url = sheetUrl();
+  if(!url){ setLive('liveoff', 'Chưa gắn Sheet'); return; }
+  var sep = url.indexOf('?')>=0 ? '&' : '?';
+  setLive('livewait', 'Đang đọc Sheet…');
+  fetch(url + sep + 't=' + Date.now(), { cache: 'no-store' }).then(function(res){
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return res.text();
+  }).then(function(text){
+    var map = mapFromRows(parseCSV(text));
+    var n = applySheet(map);
+    if(!n) throw new Error('no units');
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2,'0');
+    var mm = String(now.getMinutes()).padStart(2,'0');
+    setLive('liveok', 'Sheet OK · '+hh+':'+mm+' · '+n+' căn');
+  }).catch(function(){
+    setLive('livebad', 'Sheet lỗi · dùng số trong file');
+  });
+}
+function startLive(){
+  var box = $('#csvUrl');
+  if(box) box.value = sheetUrl();
+  $('#saveCsv').addEventListener('click', function(){
+    var v = ($('#csvUrl').value||'').trim();
+    if(!v){ setLive('livebad', 'Dán link CSV trước'); return; }
+    try{ localStorage.setItem('saigon-town-csv', v); }catch(e){}
+    window.SHEET_CSV = v;
+    fetchSheet();
+  });
+  fetchSheet();
+  var ms = window.SHEET_POLL_MS || 20000;
+  setInterval(fetchSheet, ms);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) fetchSheet(); });
+}
+startLive();
+
+/* ---------- Mô hình 3D ---------- */
+function init3D(){
+  var host = $('#stage'), msg = $('#msg');
+  if(!window.THREE || !THREE.OrbitControls){ msg.textContent = 'Không tải được thư viện 3D. Danh sách bên phải vẫn dùng được.'; return; }
+  var renderer;
+  try{ renderer = new THREE.WebGLRenderer({antialias:true}); }
+  catch(e){ msg.textContent = 'Thiết bị này không bật được WebGL. Danh sách bên phải vẫn dùng được.'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  var dom = renderer.domElement;
+  host.insertBefore(dom, host.firstChild);
+  msg.hidden = true;
+
+  var UW=2.0, UD=2.2, FH=1.1, GAP=0.12, H=FH-GAP-0.02;
+  var WIDTH=10, CX={A:-13.0, B:13.0}, ZOFF=3.55;
+  // Chữ U, thang máy ở giữa đáy chữ U. Nửa bên này: 4,3 rồi 2,1,10. Nửa bên kia: 5,6 rồi 7,8,9.
+  var SLOT = {
+    3:{t:'base',x:-4}, 4:{t:'base',x:-2}, 5:{t:'base',x:2}, 6:{t:'base',x:4},
+    2:{t:'L',z:-3.2}, 1:{t:'L',z:-5.2}, 10:{t:'L',z:-7.2},
+    7:{t:'R',z:-3.2}, 8:{t:'R',z:-5.2}, 9:{t:'R',z:-7.2}
+  };
+  var NRM = {base:{o:[0,0,1],i:[0,0,-1]}, L:{o:[-1,0,0],i:[1,0,0]}, R:{o:[1,0,0],i:[-1,0,0]}};
+  var PARTS = [{x:0,z:-0.55,w:10,d:3.3},{x:-3.35,z:-5.2,w:3.3,d:6},{x:3.35,z:-5.2,w:3.3,d:6}];
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(20,40,30); scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xffffff, 0.34); fill.position.set(-15,25,-25); scene.add(fill);
+
+  var matPaid = new THREE.MeshLambertMaterial({color:0x2b9a68});
+  var matUnpaid = new THREE.MeshLambertMaterial({color:0xe5322d, emissive:0xe5322d, emissiveIntensity:0.3});
+  var matNone = new THREE.MeshLambertMaterial({color:0xaeb8b3, transparent:true, opacity:0.6});
+  var slabMat = new THREE.MeshLambertMaterial({color:0xbfc9c4});
+  var matCore = new THREE.MeshLambertMaterial({color:0x56635d});
+  var edgePaid = new THREE.LineBasicMaterial({color:0x0f5636, transparent:true, opacity:0.45});
+  var edgeUnpaid = new THREE.LineBasicMaterial({color:0x8a110d});
+
+  var boxBase = new THREE.BoxGeometry(UW-GAP, H, UD-GAP), boxArm = new THREE.BoxGeometry(UD-GAP, H, UW-GAP);
+  var edgesBase = new THREE.EdgesGeometry(boxBase), edgesArm = new THREE.EdgesGeometry(boxArm);
+
+  // bảng chữ: tên căn viết lên cả mặt ngoài và mặt hành lang của từng căn
+  var CW=186, CH=64, COLS=11, ATL=2048, LW=1.8, LH=0.62;
+  var atlas = document.createElement('canvas'); atlas.width = ATL; atlas.height = ATL;
+  var atlasTex = new THREE.CanvasTexture(atlas);
+  atlasTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  var labelMat = new THREE.MeshBasicMaterial({map:atlasTex, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+  function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function drawAtlas(){
+    if(!css) return;
+    var c = atlas.getContext('2d'); c.clearRect(0,0,ATL,ATL);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    var hl = g('--hl'), ink = g('--hl-ink');
+    U.forEach(function(u,i){
+      var x = (i%COLS)*CW, y = Math.floor(i/COLS)*CH, fs = Math.min(40,(CW-22)/(u.code.length*0.62));
+      c.font = '700 '+Math.round(fs)+'px "IBM Plex Mono", ui-monospace, monospace';
+      if(u.paid){
+        c.lineWidth = 6; c.strokeStyle = 'rgba(5,40,24,0.6)'; c.strokeText(u.code, x+CW/2, y+CH/2+1);
+        c.fillStyle = '#ffffff'; c.fillText(u.code, x+CW/2, y+CH/2+1);
+      } else {
+        c.fillStyle = hl; rr(c, x+4, y+6, CW-8, CH-12, 9); c.fill();
+        c.fillStyle = ink; c.fillText(u.code, x+CW/2, y+CH/2+1);
+      }
+    });
+    atlasTex.needsUpdate = true;
+  }
+  var coreMats = [], coreCvs = [];
+  for(var cf=1; cf<=FLOORS; cf++){
+    var ccv = document.createElement('canvas'); ccv.width = 256; ccv.height = 128;
+    coreCvs[cf] = ccv;
+    coreMats[cf] = new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ccv), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+  }
+  function drawCore(){
+    for(var f=1; f<=FLOORS; f++){
+      var c = coreCvs[f].getContext('2d'); c.clearRect(0,0,256,128);
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = HAVE[f] ? '#ffffff' : '#8f9c95'; rr(c, 20, 6, 216, 78, 20); c.fill();
+      c.fillStyle = HAVE[f] ? '#0f2a1d' : '#2a3631';
+      c.font = '700 52px "Be Vietnam Pro", system-ui, sans-serif'; c.fillText('Tầng '+f, 128, 47);
+      c.fillStyle = '#e6eee9'; c.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif'; c.fillText('THANG MÁY', 128, 108);
+      coreMats[f].map.needsUpdate = true;
+    }
+  }
+
+  var group = new THREE.Group(); scene.add(group);
+  var blockGroups = {};
+  BLOCKS.forEach(function(b){
+    var bg = new THREE.Group();
+    bg.position.set(CX[b], 0, 0);
+    bg.rotation.y = Math.PI / 2;
+    group.add(bg);
+    blockGroups[b] = bg;
+  });
+  var meshes = [], unpaidMeshes = [];
+  U.forEach(function(u,i){
+    var s = SLOT[u.pos], arm = s.t!=='base', n = NRM[s.t];
+    var m = new THREE.Mesh(arm ? boxArm : boxBase, u.paid ? matPaid : matUnpaid);
+    var bx = s.t==='base' ? s.x : (s.t==='L' ? -3.9 : 3.9), bz = s.t==='base' ? 0 : s.z;
+    u.baseX = bx; u.baseZ = bz; u.nrm = n;
+    var x = bx, z = bz;
+    if(!u.paid){ x += n.o[0]*0.24; z += n.o[2]*0.24; }
+    m.position.set(-x, (u.floor-1)*FH + FH/2, -ZOFF-z);
+    m.userData.unit = u; u.mesh = m; u.slot = s; u.arm = arm; u.labels = [];
+    m.add(new THREE.LineSegments(arm ? edgesArm : edgesBase, u.paid ? edgePaid : edgeUnpaid));
+    var lg = new THREE.PlaneGeometry(LW, LH), uv = lg.attributes.uv;
+    var ci = i%COLS, ri = Math.floor(i/COLS);
+    var u0 = ci*CW/ATL, u1 = (ci+1)*CW/ATL, v1 = 1-ri*CH/ATL, v0 = 1-(ri+1)*CH/ATL;
+    uv.setXY(0,u0,v1); uv.setXY(1,u1,v1); uv.setXY(2,u0,v0); uv.setXY(3,u1,v0);
+    // Ghi chữ lên cả 4 mặt xung quanh để góc nhìn nào cũng thấy mã căn
+    var dMain = (UD-GAP)/2+0.03, dSide = (UW-GAP)/2+0.03;
+    var sideNormals = arm ? [[0,0,1],[0,0,-1]] : [[1,0,0],[-1,0,0]];
+    [n.o, n.i].forEach(function(nv){
+      var lm = new THREE.Mesh(lg, labelMat);
+      lm.position.set(-nv[0]*dMain, 0, -nv[2]*dMain); lm.rotation.y = Math.atan2(-nv[0], -nv[2]);
+      lm.renderOrder = 2; m.add(lm); u.labels.push(lm);
+    });
+    sideNormals.forEach(function(nv){
+      var lm = new THREE.Mesh(lg, labelMat);
+      lm.position.set(-nv[0]*dSide, 0, -nv[2]*dSide); lm.rotation.y = Math.atan2(-nv[0], -nv[2]);
+      lm.renderOrder = 2; m.add(lm); u.labels.push(lm);
+    });
+    blockGroups[u.blk].add(m); meshes.push(m); if(!u.paid) unpaidMeshes.push(m);
+  });
+
+  // sàn, chân đế, thang máy ở giữa, các tầng không có trong danh sách
+  var coreGeo = new THREE.BoxGeometry(1.9, FLOORS*FH, 3.2), coreFace = new THREE.PlaneGeometry(1.7, 0.85);
+  BLOCKS.forEach(function(b){
+    var bg = blockGroups[b];
+    PARTS.forEach(function(pt){
+      var slabGeo = new THREE.BoxGeometry(pt.w+0.2, 0.1, pt.d+0.2);
+      for(var f=1; f<=FLOORS; f++){
+        var s = new THREE.Mesh(slabGeo, slabMat); s.position.set(-pt.x, (f-1)*FH, -ZOFF-pt.z); bg.add(s);
+      }
+      var pl = new THREE.Mesh(new THREE.BoxGeometry(pt.w+1.2, 0.4, pt.d+1.2), slabMat); pl.position.set(-pt.x, -0.27, -ZOFF-pt.z); bg.add(pl);
+      var ng = new THREE.BoxGeometry(pt.w-GAP, H, pt.d-GAP);
+      MISSING.forEach(function(f){
+        var nn = new THREE.Mesh(ng, matNone); nn.position.set(-pt.x, (f-1)*FH+FH/2, -ZOFF-pt.z); bg.add(nn);
+      });
+    });
+    var core = new THREE.Mesh(coreGeo, matCore); core.position.set(0, FLOORS*FH/2, -ZOFF+0.55); bg.add(core);
+    for(var f=1; f<=FLOORS; f++){
+      var fr = new THREE.Mesh(coreFace, coreMats[f]); fr.position.set(0, (f-1)*FH+FH/2, -ZOFF+0.55-1.63); fr.rotation.y = Math.PI; bg.add(fr);
+      var bk = new THREE.Mesh(coreFace, coreMats[f]); bk.position.set(0, (f-1)*FH+FH/2, -ZOFF+0.55+1.63); bg.add(bk);
+    }
+  });
+
+  // nhãn chữ
+  var labels = [];
+  function addLabel(o){
+    var cv = document.createElement('canvas'); cv.width = o.pw; cv.height = o.ph;
+    var tex = new THREE.CanvasTexture(cv);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true}));
+    sp.scale.set(o.sw, o.sh, 1); sp.position.set(o.x, o.y, o.z||0);
+    scene.add(sp); o.cv = cv; o.tex = tex; labels.push(o);
+  }
+  BLOCKS.forEach(function(b){
+    addLabel({kind:'sign', blk:b, pw:640, ph:240, sw:8.4, sh:3.15, x:CX[b], y:FLOORS*FH+2.3});
+  });
+  var css, g = function(n){ return css.getPropertyValue(n).trim(); };
+  function drawLabel(L){
+    var c = L.cv.getContext('2d'); c.clearRect(0,0,L.pw,L.ph);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    if(L.kind==='floor'){
+      c.font = '600 44px "IBM Plex Mono", ui-monospace, monospace';
+      c.fillStyle = L.dim ? g('--none') : g('--fg');
+      c.fillText(L.text, L.pw/2, L.ph/2+2);
+    } else {
+      c.font = '700 104px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--fg'); c.fillText('BLOCK '+L.blk, L.pw/2, 84);
+      c.font = '600 50px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--unpaid'); c.fillText(stats[L.blk].unpaid+' căn chưa đóng', L.pw/2, 178);
+    }
+    L.tex.needsUpdate = true;
+  }
+
+  // khung chọn và rê chuột
+  var hoverBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(UW-GAP+0.16, FH-GAP+0.1, UD-GAP+0.16)), new THREE.LineBasicMaterial({color:0xffffff}));
+  hoverBox.visible = false; scene.add(hoverBox);
+  var selGroup = new THREE.Group(); selGroup.visible = false; scene.add(selGroup);
+  var selMat = new THREE.MeshBasicMaterial({color:0xf2b200, transparent:true, opacity:0.4, depthWrite:false});
+  var selEdge = new THREE.LineBasicMaterial({color:0xf2b200});
+  selGroup.add(new THREE.Mesh(new THREE.BoxGeometry(UW+0.1, FH+0.1, UD+0.1), selMat));
+  selGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(UW+0.1, FH+0.1, UD+0.1)), selEdge));
+
+  var grid = null;
+  function makeGrid(){
+    if(grid){ scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+    grid = new THREE.GridHelper(100, 50, new THREE.Color(g('--grid')), new THREE.Color(g('--grid')));
+    grid.position.y = -0.48; scene.add(grid);
+  }
+  function applyTheme(){
+    css = getComputedStyle(document.documentElement);
+    scene.background = new THREE.Color(g('--scene'));
+    matPaid.color.set(g('--paid'));
+    matUnpaid.color.set(g('--unpaid')); matUnpaid.emissive.set(g('--unpaid'));
+    matNone.color.set(g('--none')); slabMat.color.set(g('--slab'));
+    edgePaid.color.set(g('--edgep')); edgeUnpaid.color.set(g('--edgeu'));
+    hoverBox.material.color.set(g('--fg'));
+    selMat.color.set(g('--select')); selEdge.color.set(g('--select'));
+    makeGrid(); labels.forEach(drawLabel); drawAtlas(); drawCore();
+  }
+  applyTheme();
+  var reTheme = function(){ requestAnimationFrame(applyTheme); };
+  try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reTheme); }catch(e){}
+  new MutationObserver(reTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ labels.forEach(drawLabel); drawAtlas(); drawCore(); });
+    if(document.fonts.load){ document.fonts.load('700 30px "IBM Plex Mono"').then(drawAtlas, function(){}); } }
+
+  // điều khiển camera
+  var controls = new THREE.OrbitControls(camera, dom);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.7;
+  controls.minDistance = 8; controls.maxDistance = 120; controls.maxPolarAngle = Math.PI*0.495;
+  controls.screenSpacePanning = true; controls.autoRotateSpeed = 1.4;
+  var tw = null;
+  controls.addEventListener('start', function(){ tw = null; });
+
+  var TF = 2*Math.tan(38*Math.PI/360);
+  function fit(w,h){ return Math.max(h/TF, w/(camera.aspect*TF))*1.08; }
+  function goTo(pos, tgt, instant){
+    if(instant || reduce){ camera.position.copy(pos); controls.target.copy(tgt); controls.update(); tw = null; return; }
+    tw = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:tgt, s:performance.now(), d:800};
+  }
+  function pose(dir, t, size){
+    var d = new THREE.Vector3(dir[0],dir[1],dir[2]).normalize();
+    var tgt = new THREE.Vector3(t[0],t[1],t[2]);
+    return {pos: tgt.clone().addScaledVector(d, fit(size[0],size[1])), tgt: tgt};
+  }
+  function applyView(v, instant){
+    var p;
+    if(v==='iso') p = pose([-0.5,0.5,1],[0,10.8,0],[44,28]);
+    else if(v==='front') p = pose([0,0.12,-1],[0,10.8,0],[44,24]);
+    else if(v==='back') p = pose([0,0.12,1],[0,10.8,0],[44,24]);
+    else if(v==='top') p = pose([0.05,1,-0.25],[0,10,0],[44,14]);
+    else {
+      var cur = camera.position.clone().sub(controls.target).normalize();
+      p = pose([cur.x,cur.y,cur.z],[CX[v],10.8,0],[15,25]);
+    }
+    goTo(p.pos, p.tgt, instant);
+  }
+
+  var ghost = false;
+  function setGhost(on){
+    ghost = on;
+    matPaid.transparent = on; matPaid.opacity = on ? 0.1 : 1; matPaid.depthWrite = !on; matPaid.needsUpdate = true;
+    edgePaid.opacity = on ? 0.1 : 0.45;
+    U.forEach(function(u){ if(u.paid) u.labels.forEach(function(l){ l.visible = !on; }); });
+    if(on && hover){ setHover(null); }
+  }
+
+  // chọn và rê chuột
+  var ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hover = null;
+  var tip = $('#tip');
+  function pick(e){
+    var r = dom.getBoundingClientRect();
+    mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(mouse, camera);
+    var hit = ray.intersectObjects(ghost ? unpaidMeshes : meshes, false)[0];
+    return hit ? hit.object.userData.unit : null;
+  }
+  function setHover(u, e){
+    hover = u;
+    if(!u){ hoverBox.visible = false; tip.hidden = true; dom.style.cursor = ''; return; }
+    u.mesh.getWorldPosition(hoverBox.position); u.mesh.getWorldQuaternion(hoverBox.quaternion); hoverBox.visible = true; dom.style.cursor = 'pointer';
+    tip.innerHTML = '<span class="dot" style="background:'+(u.paid?'var(--paid)':'var(--unpaid)')+'"></span><b>'+esc(u.code)+'</b> · Tầng '+u.floor+' · '+(u.paid?'Đã đóng':'Chưa đóng');
+    tip.hidden = false;
+    if(e){
+      var r = host.getBoundingClientRect(), x = e.clientX-r.left+14, y = e.clientY-r.top+14;
+      if(x+tip.offsetWidth > r.width-6) x = e.clientX-r.left-tip.offsetWidth-14;
+      if(y+tip.offsetHeight > r.height-6) y = e.clientY-r.top-tip.offsetHeight-14;
+      tip.style.left = Math.max(4,x)+'px'; tip.style.top = Math.max(4,y)+'px';
+    }
+  }
+  var moveQueued = false, lastMove = null;
+  dom.addEventListener('pointermove', function(e){
+    if(e.pointerType!=='mouse' || e.buttons) return;
+    lastMove = e;
+    if(moveQueued) return; moveQueued = true;
+    requestAnimationFrame(function(){ moveQueued = false; var u = pick(lastMove); if(u!==hover || u) setHover(u, lastMove); });
+  });
+  dom.addEventListener('pointerleave', function(){ setHover(null); });
+  var down = null;
+  dom.addEventListener('pointerdown', function(e){ down = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+  dom.addEventListener('pointerup', function(e){
+    if(!down) return;
+    var moved = Math.hypot(e.clientX-down.x, e.clientY-down.y), dt = performance.now()-down.t; down = null;
+    if(moved<6 && dt<600){ selectUnit(pick(e), false); }
+  });
+
+  function select(u, focus){
+    if(!u){ selGroup.visible = false; return; }
+    u.mesh.getWorldPosition(selGroup.position); u.mesh.getWorldQuaternion(selGroup.quaternion); selGroup.visible = true;
+    if(focus){
+      var t = u.slot.t, dx = t==='L' ? -0.6 : (t==='R' ? 0.6 : (u.slot.x<0 ? -1 : 1));
+      var d = new THREE.Vector3(dx, 0.32, t==='base' ? 0.7 : 1).normalize();
+      var wp = new THREE.Vector3(); u.mesh.getWorldPosition(wp); goTo(wp.clone().addScaledVector(d, 13), wp);
+    }
+  }
+
+  // nút điều khiển
+  $('#views').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-v]'); if(!b) return; applyView(b.dataset.v, false);
+  });
+  $('#ghost').addEventListener('change', function(e){ setGhost(e.target.checked); });
+  $('#spin').addEventListener('change', function(e){ controls.autoRotate = e.target.checked; if(e.target.checked) tw = null; });
+
+  function resize(){
+    var w = host.clientWidth, h = host.clientHeight; if(!w || !h) return;
+    renderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(host);
+  resize(); applyView('iso', true);
+  requestAnimationFrame(function(){ resize(); applyView('iso', true); });
+
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(tw){
+      var k = Math.min(1,(now-tw.s)/tw.d), e = k<0.5 ? 4*k*k*k : 1-Math.pow(-2*k+2,3)/2;
+      camera.position.lerpVectors(tw.p0, tw.p1, e); controls.target.lerpVectors(tw.t0, tw.t1, e);
+      if(k>=1) tw = null;
+    }
+    controls.update();
+    var s = reduce ? 0.5 : 0.5+0.5*Math.sin(now/1000*2.6);
+    matUnpaid.emissiveIntensity = 0.16 + 0.34*s;
+    selMat.opacity = 0.25 + 0.3*s;
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+
+  function refreshPaid(){
+    unpaidMeshes.length = 0;
+    U.forEach(function(u){
+      var m = u.mesh; if(!m) return;
+      m.material = u.paid ? matPaid : matUnpaid;
+      var ls = m.children && m.children[0];
+      if(ls && ls.isLineSegments) ls.material = u.paid ? edgePaid : edgeUnpaid;
+      var x = u.baseX, z = u.baseZ, nn = u.nrm;
+      if(!u.paid && nn){ x += nn.o[0]*0.24; z += nn.o[2]*0.24; }
+      m.position.set(-x, (u.floor-1)*FH + FH/2, -ZOFF-z);
+      if(u.labels) u.labels.forEach(function(l){ l.visible = !(ghost && u.paid); });
+      if(!u.paid) unpaidMeshes.push(m);
+    });
+    drawAtlas();
+    labels.forEach(drawLabel);
+    if(state.sel && state.sel.mesh) select(state.sel, false);
+  }
+  G = {select:select, refreshPaid:refreshPaid};
+}
+init3D();
+})();
+</script>
+
+</body></html>
