@@ -2,19 +2,14 @@
 
 Live: https://tranchaungoclong-tech.github.io/saigon-town/
 
-The 3D map reads **Số tiền đã đóng** from a Google Sheet.
+The 3D map reads **TIỀN** from this Google Sheet:
+
+https://docs.google.com/spreadsheets/d/1LpKXvJvRXZLfObfDkdEXvtiAe5hSv8ZC/edit?gid=547469512
 
 - Amount **0** → red (unpaid)
 - Amount **> 0** → green (paid)
-- The page reloads the sheet about every 20 seconds. Google can lag 1–2 minutes after you type.
+- **Refresh** on the page reads the Sheet now. The page also re-reads about every 20 seconds.
 
-Do not change **Mã căn**. Only edit the money column.
+Do not change **Căn hộ số**. Only edit **TIỀN**.
 
-## Link the Sheet (once)
-
-1. Open `Thu-tien-can-ho.xlsx` (same 20/12 unit list).
-2. Upload to Google Drive → Open with Google Sheets.
-3. File → Share → Publish to web → tab **Thu tien** → **CSV** → Publish.
-4. Paste that CSV link in the box on the live page, **or** put it in `sheet-config.js` (`window.SHEET_CSV`) and push.
-
-After that: type money in Drive → unit turns green on GitHub.
+Share the Sheet with **Anyone with the link can view** so GitHub can read it.

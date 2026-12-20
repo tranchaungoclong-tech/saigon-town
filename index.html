@@ -91,6 +91,8 @@ button,input,textarea{font:inherit;color:inherit}
 .lsthead .seg button span{font-variant-numeric:tabular-nums;opacity:.75;margin-left:4px}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:500;font-size:13px;min-height:34px}
 .btn:hover{border-color:var(--muted)}
+.btn-go{background:var(--paid);color:#fff;border-color:var(--paid);font-weight:600}
+.btn-go:hover{filter:brightness(1.05);border-color:var(--paid)}
 .hint{margin:0;color:var(--muted);font-size:12.5px}
 .list{flex:1 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line)}
 .frow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -155,6 +157,7 @@ button,input,textarea{font:inherit;color:inherit}
       </div>
       <label class="sw" for="ghost"><input type="checkbox" id="ghost">Làm mờ căn đã đóng</label>
       <label class="sw" for="spin"><input type="checkbox" id="spin">Tự xoay</label>
+      <button type="button" class="btn btn-go js-refresh" title="Đọc lại số tiền trên Google Sheet">↻ Refresh</button>
     </div>
 
     <div class="stage" id="stage" role="group" aria-label="Mô hình 3D hai block A và B. Căn đã đóng màu xanh, căn chưa đóng màu đỏ.">
@@ -176,9 +179,10 @@ button,input,textarea{font:inherit;color:inherit}
         <h2 style="margin:0;font-size:14px;font-weight:600">Google Sheet</h2>
         <span id="liveStatus" class="liveoff">Chưa gắn Sheet</span>
       </div>
-      <p class="hint" style="margin-top:6px">Nhập số tiền trên Sheet. Trang tự đọc lại ~20 giây. Google đôi khi chậm 1–2 phút. Không sửa cột Mã căn.</p>
-      <input id="csvUrl" type="url" placeholder="Dán link CSV (File → Share → Publish to web → CSV)" autocomplete="off">
+      <p class="hint" style="margin-top:6px">Nhập số tiền trên Sheet (cột TIỀN). Bấm <b>Refresh</b> để đọc ngay. Trang cũng tự đọc ~20 giây. Không sửa cột Căn hộ số.</p>
+      <input id="csvUrl" type="url" placeholder="Link Google Sheet" autocomplete="off">
       <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn btn-go js-refresh">↻ Refresh</button>
         <button type="button" class="btn" id="saveCsv">Gắn Sheet</button>
         <a class="btn" href="Thu-tien-can-ho.xlsx">Tải Excel mẫu</a>
       </div>
@@ -376,11 +380,11 @@ function mapFromRows(rows){
   var h = rows[0].map(function(x){ return String(x).trim().toLowerCase(); });
   var iCode = 0, iAmt = 4, iNote = 5, start = 1;
   for(var i=0;i<h.length;i++){
-    if(/mã căn|ma can|^code$|unit/.test(h[i])) iCode = i;
-    if(/tiền|tien|amount|paid|số tiền/.test(h[i])) iAmt = i;
+    if(/mã căn|ma can|^code$|unit|căn hộ|can ho|hộ số/.test(h[i])) iCode = i;
+    if(/tiền|tien|amount|paid|số tiền|^tiền$/.test(h[i])) iAmt = i;
     if(/ghi chú|ghi chu|note/.test(h[i])) iNote = i;
   }
-  if(!/mã|ma can|code|unit/.test(h[iCode])) start = 0;
+  if(!/mã|ma can|code|unit|căn hộ|can ho|hộ số/.test(h[iCode])) start = 0;
   var out = {};
   for(var r=start; r<rows.length; r++){
     var code = String((rows[r]||[])[iCode]||'').trim();
@@ -389,12 +393,20 @@ function mapFromRows(rows){
   }
   return out;
 }
+function toCsvUrl(url){
+  url = String(url||'').trim();
+  if(!url) return '';
+  if(/\/spreadsheets\/d\/e\//.test(url) && /output=csv/.test(url)) return url;
+  var idm = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if(!idm || idm[1]==='e' || /^2PACX/i.test(idm[1])) return url;
+  var gid = (url.match(/[?&#]gid=(\d+)/)||[])[1] || '0';
+  return 'https://docs.google.com/spreadsheets/d/'+idm[1]+'/export?format=csv&gid='+gid;
+}
 function sheetUrl(){
-  try{
-    var saved = localStorage.getItem('saigon-town-csv');
-    if(saved) return saved;
-  }catch(e){}
-  return (window.SHEET_CSV || '').trim();
+  var raw = '';
+  try{ raw = localStorage.getItem('saigon-town-csv') || ''; }catch(e){}
+  if(!raw) raw = (window.SHEET_CSV || '').trim();
+  return toCsvUrl(raw);
 }
 function setLive(kind, text){
   var el = $('#liveStatus'); if(!el) return;
@@ -420,30 +432,38 @@ function fetchSheet(){
   if(!url){ setLive('liveoff', 'Chưa gắn Sheet'); return; }
   var sep = url.indexOf('?')>=0 ? '&' : '?';
   setLive('livewait', 'Đang đọc Sheet…');
-  fetch(url + sep + 't=' + Date.now(), { cache: 'no-store' }).then(function(res){
+  fetch(url + sep + 't=' + Date.now(), { cache: 'no-store', mode: 'cors' }).then(function(res){
     if(!res.ok) throw new Error('HTTP '+res.status);
     return res.text();
   }).then(function(text){
+    if(/<html/i.test(text.slice(0,200))) throw new Error('html');
     var map = mapFromRows(parseCSV(text));
     var n = applySheet(map);
     if(!n) throw new Error('no units');
+    var paid = U.filter(function(u){ return u.paid; }).length;
     var now = new Date();
     var hh = String(now.getHours()).padStart(2,'0');
     var mm = String(now.getMinutes()).padStart(2,'0');
-    setLive('liveok', 'Sheet OK · '+hh+':'+mm+' · '+n+' căn');
+    setLive('liveok', 'Sheet OK · '+hh+':'+mm+' · '+paid+' căn đã đóng');
   }).catch(function(){
-    setLive('livebad', 'Sheet lỗi · dùng số trong file');
+    setLive('livebad', 'Sheet lỗi · bấm Refresh lại');
   });
 }
 function startLive(){
   var box = $('#csvUrl');
-  if(box) box.value = sheetUrl();
+  var url = sheetUrl();
+  if(box) box.value = url;
+  try{ if(url) localStorage.setItem('saigon-town-csv', url); }catch(e){}
   $('#saveCsv').addEventListener('click', function(){
-    var v = ($('#csvUrl').value||'').trim();
-    if(!v){ setLive('livebad', 'Dán link CSV trước'); return; }
+    var v = toCsvUrl(($('#csvUrl').value||'').trim());
+    if(!v){ setLive('livebad', 'Dán link Sheet trước'); return; }
     try{ localStorage.setItem('saigon-town-csv', v); }catch(e){}
     window.SHEET_CSV = v;
+    if(box) box.value = v;
     fetchSheet();
+  });
+  document.querySelectorAll('.js-refresh').forEach(function(btn){
+    btn.addEventListener('click', function(){ fetchSheet(); });
   });
   fetchSheet();
   var ms = window.SHEET_POLL_MS || 20000;
