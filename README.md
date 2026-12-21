@@ -11,7 +11,7 @@ https://docs.google.com/spreadsheets/d/1LpKXvJvRXZLfObfDkdEXvtiAe5hSv8ZC/edit?gi
 - **≥ 200,000** gold + small flower badge on the unit · **≥ 1,000,000** orange + fireworks · **≥ 2,000,000** purple + fireworks
 - Each Block sign shows **VND collected**
 - VPBank QR (TRAN NGOC DINH DUYEN) sits to the right of Block A and always faces the camera. Click it to enlarge for phone scan.
-- **Thí chủ vàng** = top 10 paid units; click a row to fly the camera there.
+- **Thí chủ vàng** billboard sits next to the QR (trophy icon + top 10). Click a row to fly the camera there.
 - Residents filter by Block / floor / unpaid / unit code
 - **Refresh** reads the Sheet now. The page also re-reads about every 20 seconds.
 

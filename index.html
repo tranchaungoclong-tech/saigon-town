@@ -241,7 +241,6 @@ button,input,textarea{font:inherit;color:inherit}
 
   <aside class="panel" aria-label="Số liệu và danh sách">
     <section class="card" id="sum"></section>
-    <section class="card" id="gold" aria-label="Thí chủ vàng"></section>
     <section class="card" id="plan" aria-label="Mặt bằng tầng"></section>
     <section class="card lst">
       <div class="lsthead">
@@ -294,6 +293,7 @@ var reduce = false;
 try{ reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 
 var U = RAW.map(function(r){ return {blk:r[0],floor:r[1],code:r[2],pos:r[3],amt:r[4],note:r[5]||'',paid:r[4]>0}; });
+var goldTop = [];
 var BLOCKS = ['A','B'], FLOORS = 20;
 var HAVE = {}; U.forEach(function(u){ HAVE[u.floor]=true; });
 var MISSING = []; for(var f=1; f<=FLOORS; f++){ if(!HAVE[f]) MISSING.push(f); }
@@ -343,17 +343,10 @@ function renderSummary(){
   $('#sum').innerHTML = h;
 }
 function renderGold(){
-  var el = $('#gold'); if(!el) return;
-  var top = U.filter(function(u){ return +u.amt>0; })
+  goldTop = U.filter(function(u){ return +u.amt>0; })
     .sort(function(a,b){ return (+b.amt)-(+a.amt) || a.code.localeCompare(b.code); })
     .slice(0,10);
-  if(!top.length){
-    el.innerHTML = '<h2>Thí chủ vàng</h2><p class="hint">Chưa có căn đóng.</p>';
-    return;
-  }
-  el.innerHTML = '<h2>Thí chủ vàng</h2><p class="hint">Top 10 căn đóng nhiều. Bấm mã căn — camera nhảy tới.</p><ol class="goldlist">'+top.map(function(u,i){
-    return '<li><button type="button" class="goldrow '+payTier(u)+'" data-code="'+esc(u.code)+'"><span class="rk">'+(i+1)+'</span><span class="gc">'+esc(u.code)+'</span><span class="ga">'+fmt(u.amt)+'</span></button></li>';
-  }).join('')+'</ol>';
+  if(G && G.drawGold) G.drawGold();
 }
 function renderTabs(){
   var items = [
@@ -495,10 +488,6 @@ $('#tabs').addEventListener('click', function(e){
 });
 $('#sum').addEventListener('click', function(e){
   var t = e.target.closest('.bcard[data-b]'); if(!t) return; setTab(t.dataset.b);
-});
-$('#gold').addEventListener('click', function(e){
-  var t = e.target.closest('.goldrow[data-code]'); if(!t) return;
-  selectUnit(byCode[t.dataset.code], true);
 });
 function openQr(){ var el=$('#qrPop'); if(el) el.hidden=false; }
 function closeQr(){ var el=$('#qrPop'); if(el) el.hidden=true; }
@@ -994,6 +983,7 @@ function init3D(){
     addLabel({kind:'sign', blk:b, pw:1024, ph:480, sw:12.6, sh:5.9, x:CX[b], y:FLOORS*FH+4.4});
   });
   addLabel({kind:'qr', pw:768, ph:1280, sw:9.8, sh:16.4, x:CX.A-14.4, y:11.4, z:1.6});
+  addLabel({kind:'gold', pw:720, ph:1120, sw:8.2, sh:12.8, x:CX.A-25.2, y:11.2, z:1.6});
   function drawStar(c,x,y,r){
     c.save(); c.translate(x,y); c.beginPath();
     for(var i=0;i<10;i++){
@@ -1013,6 +1003,26 @@ function init3D(){
     c.font='800 '+Math.round(r*1.05)+'px "Be Vietnam Pro",sans-serif';
     c.textAlign='center'; c.textBaseline='middle';
     c.fillText('đ', x, y+r*0.06);
+  }
+  function drawTrophy(c,x,y,s){
+    c.save(); c.translate(x,y); c.scale(s/64, s/64);
+    c.fillStyle='#f6c445';
+    c.beginPath(); c.moveTo(-22,-8); c.quadraticCurveTo(-28,-36,0,-40); c.quadraticCurveTo(28,-36,22,-8); c.closePath(); c.fill();
+    c.fillStyle='#ffe9a3'; c.fillRect(-16,-8,32,10);
+    c.fillStyle='#e8b020'; c.fillRect(-5,2,10,18);
+    c.beginPath(); c.moveTo(-18,28); c.lineTo(18,28); c.lineTo(12,20); c.lineTo(-12,20); c.closePath(); c.fill();
+    c.strokeStyle='#c47a0a'; c.lineWidth=5; c.lineCap='round';
+    c.beginPath(); c.arc(-22,-22,14,0.2,Math.PI*1.15); c.stroke();
+    c.beginPath(); c.arc(22,-22,14,Math.PI*1.85,-0.2); c.stroke();
+    c.fillStyle='#ffd24a';
+    c.beginPath();
+    for(var i=0;i<10;i++){
+      var a=-Math.PI/2+i*Math.PI/5, rad=i%2?7:16;
+      if(i===0) c.moveTo(Math.cos(a)*rad, -52+Math.sin(a)*rad);
+      else c.lineTo(Math.cos(a)*rad, -52+Math.sin(a)*rad);
+    }
+    c.closePath(); c.fill();
+    c.restore();
   }
   function drawHouse(c,x,y,col){
     c.fillStyle=col; c.fillRect(x-26,y-4,52,46);
@@ -1062,6 +1072,41 @@ function init3D(){
         c.fillStyle = g('--muted') || '#566660';
         c.font = '600 28px "Be Vietnam Pro", system-ui, sans-serif';
         c.fillText('Đang tải mã QR…', L.pw/2, L.ph/2+40);
+      }
+    } else if(L.kind==='gold'){
+      c.fillStyle = 'rgba(255,255,255,0.97)';
+      rr(c, 14, 14, L.pw-28, L.ph-28, 36); c.fill();
+      c.strokeStyle = 'rgba(196,122,10,0.45)'; c.lineWidth = 6; c.stroke();
+      drawTrophy(c, 86, 92, 78);
+      c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.fillStyle = '#7a5600';
+      c.font = '800 46px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillText('Thí chủ vàng', 140, 72);
+      c.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = '#8a6a20';
+      c.fillText('Top 10 · bấm căn — camera nhảy tới', 140, 118);
+      var rows = goldTop || [];
+      var topY = 168, rowH = 86;
+      for(var i=0;i<10;i++){
+        var y = topY + i*rowH;
+        var u = rows[i];
+        var bg = i===0 ? '#fff3bf' : i===1 ? '#eef1f4' : i===2 ? '#f7e4d4' : '#f7f4ea';
+        c.fillStyle = bg;
+        rr(c, 36, y, L.pw-72, rowH-10, 14); c.fill();
+        if(!u) continue;
+        var rkCol = i===0 ? '#c47a0a' : i===1 ? '#6b7280' : i===2 ? '#9a4b12' : '#7a5600';
+        c.fillStyle = rkCol;
+        c.font = '800 36px "Be Vietnam Pro", system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.fillText(String(i+1), 72, y+rowH/2-4);
+        if(i<3) drawTrophy(c, 118, y+38, 28);
+        c.textAlign = 'left';
+        c.fillStyle = '#16201b';
+        c.font = '700 30px "IBM Plex Mono", ui-monospace, monospace';
+        c.fillText(u.code, i<3 ? 146 : 108, y+rowH/2-16);
+        c.fillStyle = '#13573a';
+        c.font = '800 26px "Be Vietnam Pro", system-ui, sans-serif';
+        c.fillText(fmt(u.amt), i<3 ? 146 : 108, y+rowH/2+18);
       }
     } else {
       var s = stats[L.blk] || {sum:0, unpaid:0, paid:0};
@@ -1173,6 +1218,17 @@ function init3D(){
     var r = dom.getBoundingClientRect();
     mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
     ray.setFromCamera(mouse, camera);
+    var goldSp = labels.filter(function(L){ return L.kind==='gold' && L.sp; }).map(function(L){ return L.sp; });
+    if(goldSp.length){
+      var gh = ray.intersectObjects(goldSp, false)[0];
+      if(gh){
+        var loc = gh.object.worldToLocal(gh.point.clone());
+        var cy = (0.5 - loc.y) * 1120;
+        var i = Math.floor((cy - 168) / 86);
+        if(i>=0 && i<(goldTop||[]).length) return {go:goldTop[i]};
+        return {board:true};
+      }
+    }
     var qrSp = labels.filter(function(L){ return L.kind==='qr' && L.sp; }).map(function(L){ return L.sp; });
     if(qrSp.length && ray.intersectObjects(qrSp, false)[0]) return {qr:true};
     var hit = ray.intersectObjects(ghost ? unpaidMeshes : meshes, false)[0];
@@ -1180,8 +1236,20 @@ function init3D(){
   }
   function setHover(u, e){
     hover = u;
-    if(u && u.qr){
-      hoverBox.visible = false; tip.hidden = true; dom.style.cursor = 'pointer'; return;
+    if(u && (u.qr || u.board || u.go)){
+      hoverBox.visible = false;
+      if(u.go){
+        var t = payTier(u.go);
+        tip.innerHTML = '<span class="dot" style="background:var(--'+t+')"></span><b>'+esc(u.go.code)+'</b> · '+fmt(u.go.amt);
+        tip.hidden = false;
+        if(e){
+          var r = host.getBoundingClientRect(), x = e.clientX-r.left+14, y = e.clientY-r.top+14;
+          tip.style.left = Math.max(4,x)+'px'; tip.style.top = Math.max(4,y)+'px';
+        }
+      } else {
+        tip.hidden = true;
+      }
+      dom.style.cursor = 'pointer'; return;
     }
     if(!u){ hoverBox.visible = false; tip.hidden = true; dom.style.cursor = ''; return; }
     u.mesh.getWorldPosition(hoverBox.position); u.mesh.getWorldQuaternion(hoverBox.quaternion); hoverBox.visible = true; dom.style.cursor = 'pointer';
@@ -1211,6 +1279,8 @@ function init3D(){
     if(moved<6 && dt<600){
       var hit = pick(e);
       if(hit && hit.qr){ openQr(); return; }
+      if(hit && hit.board) return;
+      if(hit && hit.go){ selectUnit(hit.go, true); return; }
       selectUnit(hit, false);
     }
   });
@@ -1286,9 +1356,10 @@ function init3D(){
     syncDecor();
     if(state.sel && state.sel.mesh) select(state.sel, false);
   }
-  G = {select:select, refreshPaid:refreshPaid, view:function(v){ applyView(v, false); }};
+  G = {select:select, refreshPaid:refreshPaid, view:function(v){ applyView(v, false); }, drawGold:function(){ labels.forEach(function(L){ if(L.kind==='gold') drawLabel(L); }); }};
 }
 init3D();
+renderGold();
 })();
 </script>
 
