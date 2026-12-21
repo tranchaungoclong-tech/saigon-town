@@ -180,7 +180,7 @@ button,input,textarea{font:inherit;color:inherit}
 
 <header>
   <h1>Bản đồ thu tiền chung cư</h1>
-  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k · cam ≥1tr · tím ≥2tr. Lọc bên phải — điện thoại: phía dưới.</p>
+  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k có hoa · cam ≥1tr / tím ≥2tr pháo bông. Lọc bên phải — điện thoại: phía dưới.</p>
 </header>
 
 <main class="app">
@@ -204,9 +204,9 @@ button,input,textarea{font:inherit;color:inherit}
       <div class="legend">
         <span><i style="background:var(--unpaid)"></i>Chưa đóng</span>
         <span><i style="background:var(--paid)"></i>Đã đóng</span>
-        <span><i style="background:var(--t200)"></i>≥ 200k</span>
-        <span><i style="background:var(--t1m)"></i>≥ 1tr</span>
-        <span><i style="background:var(--t2m)"></i>≥ 2tr</span>
+        <span><i style="background:var(--t200)"></i>≥ 200k hoa</span>
+        <span><i style="background:var(--t1m)"></i>≥ 1tr pháo</span>
+        <span><i style="background:var(--t2m)"></i>≥ 2tr pháo</span>
         <span><i style="background:var(--none)"></i>Tầng không có trong danh sách</span>
       </div>
       <div class="msg" id="msg">Đang tải mô hình 3D…</div>
@@ -747,6 +747,125 @@ function init3D(){
     blockGroups[u.blk].add(m); meshes.push(m); if(!u.paid) unpaidMeshes.push(m);
   });
 
+  function makeBloom(kind){
+    var cv = document.createElement('canvas'); cv.width = 160; cv.height = 200;
+    var c = cv.getContext('2d');
+    function bloom(x,y,r,col){
+      for(var i=0;i<6;i++){
+        var a = i*Math.PI/3 - Math.PI/2;
+        c.beginPath();
+        c.ellipse(x+Math.cos(a)*r*0.55, y+Math.sin(a)*r*0.55, r*0.42, r*0.28, a, 0, Math.PI*2);
+        c.fillStyle = col; c.fill();
+      }
+      c.beginPath(); c.arc(x,y,r*0.28,0,Math.PI*2); c.fillStyle='#ffe14d'; c.fill();
+    }
+    c.strokeStyle='#1f7a38'; c.lineWidth=7; c.lineCap='round';
+    c.beginPath(); c.moveTo(80,190); c.quadraticCurveTo(78,130,80,108); c.stroke();
+    c.fillStyle='#2f9a4a';
+    c.beginPath(); c.ellipse(58,148,18,8,-0.6,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(104,140,16,7,0.7,0,Math.PI*2); c.fill();
+    if(kind==='big'){
+      bloom(58,88,26,'#ff5b7a'); bloom(108,78,22,'#ff8ab0'); bloom(82,58,30,'#e6325a');
+    } else {
+      bloom(80,72,34,'#ff4d73');
+    }
+    var tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; return tex;
+  }
+  var flowerMat = new THREE.SpriteMaterial({map:makeBloom('one'), transparent:true, depthWrite:false});
+  var bouquetMat = new THREE.SpriteMaterial({map:makeBloom('big'), transparent:true, depthWrite:false});
+  function syncDecor(){
+    U.forEach(function(u){
+      var t = payTier(u);
+      var want = t==='t200' || t==='t1m' || t==='t2m';
+      if(want && u.mesh){
+        var sc = t==='t2m' ? 1.15 : t==='t1m' ? 0.95 : 0.7;
+        if(!u.flower){
+          var sp = new THREE.Sprite((t==='t2m'||t==='t1m') ? bouquetMat : flowerMat);
+          sp.scale.set(sc, sc*1.25, 1);
+          sp.position.set(0, H/2+0.48, 0);
+          sp.renderOrder = 6;
+          u.mesh.add(sp); u.flower = sp;
+        } else {
+          u.flower.material = (t==='t2m'||t==='t1m') ? bouquetMat : flowerMat;
+          u.flower.scale.set(sc, sc*1.25, 1);
+        }
+        u.flower.visible = !ghost;
+      } else if(u.flower){
+        u.mesh.remove(u.flower); u.flower = null;
+      }
+    });
+  }
+
+  var FXN = 720, fxP = new Float32Array(FXN*3), fxC = new Float32Array(FXN*3);
+  var fxGeo = new THREE.BufferGeometry();
+  fxGeo.setAttribute('position', new THREE.BufferAttribute(fxP, 3));
+  fxGeo.setAttribute('color', new THREE.BufferAttribute(fxC, 3));
+  var fxMat = new THREE.PointsMaterial({size:0.22, vertexColors:true, transparent:true, opacity:0.95, depthWrite:false, blending:THREE.AdditiveBlending, sizeAttenuation:true});
+  var fxPts = new THREE.Points(fxGeo, fxMat); fxPts.frustumCulled = false; scene.add(fxPts);
+  var sparks = [];
+  var _wp = new THREE.Vector3();
+  function burst(u, t){
+    if(!u.mesh) return;
+    u.mesh.getWorldPosition(_wp);
+    var x=_wp.x, y=_wp.y+0.85, z=_wp.z;
+    var n = t==='t2m' ? 48 : 28;
+    var pal = t==='t2m'
+      ? [[0.82,0.52,1],[1,0.82,0.28],[1,0.45,0.85],[1,1,1]]
+      : [[1,0.42,0.08],[1,0.78,0.18],[1,0.92,0.55]];
+    for(var i=0;i<n;i++){
+      if(sparks.length>=FXN) sparks.shift();
+      var a = Math.random()*Math.PI*2, p = Math.random()*Math.PI;
+      var sp = 1.6 + Math.random()*(t==='t2m'?3.4:2.4);
+      var col = pal[i%pal.length];
+      sparks.push({
+        x:x, y:y, z:z,
+        vx: Math.sin(p)*Math.cos(a)*sp,
+        vy: Math.abs(Math.cos(p))*sp + 1.2,
+        vz: Math.sin(p)*Math.sin(a)*sp,
+        r:col[0], g:col[1], b:col[2],
+        life: 0.7+Math.random()*0.5
+      });
+    }
+  }
+  var fxLast = 0;
+  function tickFx(now){
+    var dt = fxLast ? Math.min(0.05, (now-fxLast)/1000) : 0.016;
+    fxLast = now;
+    if(!reduce && !ghost){
+      U.forEach(function(u){
+        var t = payTier(u);
+        if(t!=='t1m' && t!=='t2m') return;
+        if(!u.fxAt) u.fxAt = now + Math.random()*800;
+        if(now >= u.fxAt){
+          burst(u, t);
+          u.fxAt = now + (t==='t2m' ? 1100 : 1800) * (0.75+Math.random()*0.5);
+        }
+      });
+    }
+    for(var i=sparks.length-1;i>=0;i--){
+      var p = sparks[i];
+      p.life -= dt;
+      if(p.life<=0){ sparks.splice(i,1); continue; }
+      p.vy -= 3.6*dt;
+      p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt;
+    }
+    var n = ghost ? 0 : Math.min(sparks.length, FXN);
+    for(var i=0;i<FXN;i++){
+      if(i<n){
+        var p = sparks[i];
+        fxP[i*3]=p.x; fxP[i*3+1]=p.y; fxP[i*3+2]=p.z;
+        var fade = Math.max(0.15, Math.min(1, p.life*1.6));
+        fxC[i*3]=p.r*fade; fxC[i*3+1]=p.g*fade; fxC[i*3+2]=p.b*fade;
+      } else {
+        fxP[i*3]=fxP[i*3+1]=fxP[i*3+2]=0;
+        fxC[i*3]=fxC[i*3+1]=fxC[i*3+2]=0;
+      }
+    }
+    fxGeo.attributes.position.needsUpdate = true;
+    fxGeo.attributes.color.needsUpdate = true;
+    fxPts.visible = n>0;
+  }
+
   // sàn, chân đế, thang máy ở giữa, các tầng không có trong danh sách
   var coreGeo = new THREE.BoxGeometry(1.9, FLOORS*FH, 3.2), coreFace = new THREE.PlaneGeometry(1.7, 0.85);
   BLOCKS.forEach(function(b){
@@ -950,7 +1069,9 @@ function init3D(){
     edgePaid.opacity = on ? 0.1 : 0.45;
     U.forEach(function(u){ if(u.paid) u.labels.forEach(function(l){ l.visible = !on; }); });
     if(on && hover){ setHover(null); }
+    syncDecor();
   }
+  syncDecor();
 
   // chọn và rê chuột
   var ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hover = null;
@@ -1031,6 +1152,12 @@ function init3D(){
     matT1.emissiveIntensity = 0.18 + 0.22*s;
     matT2.emissiveIntensity = 0.28 + 0.32*s;
     selMat.opacity = 0.25 + 0.3*s;
+    if(!reduce){
+      U.forEach(function(u,i){
+        if(u.flower && u.flower.visible) u.flower.position.y = H/2+0.48 + 0.05*Math.sin(now/420 + i);
+      });
+    }
+    tickFx(now);
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
@@ -1051,6 +1178,7 @@ function init3D(){
     });
     drawAtlas();
     labels.forEach(drawLabel);
+    syncDecor();
     if(state.sel && state.sel.mesh) select(state.sel, false);
   }
   G = {select:select, refreshPaid:refreshPaid, view:function(v){ applyView(v, false); }};
