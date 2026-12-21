@@ -198,7 +198,7 @@ button,input,textarea{font:inherit;color:inherit}
 
 <header>
   <h1>Bản đồ thu tiền chung cư</h1>
-  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k có hoa · cam ≥1tr / tím ≥2tr pháo bông. Lọc bên phải — điện thoại: phía dưới.</p>
+  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k có hoa · ≥500k pháo bông · cam ≥1tr / tím ≥2tr. Lọc bên phải — điện thoại: phía dưới.</p>
 </header>
 
 <main class="app">
@@ -221,7 +221,7 @@ button,input,textarea{font:inherit;color:inherit}
       <div class="legend">
         <span><i style="background:var(--unpaid)"></i>Chưa đóng</span>
         <span><i style="background:var(--paid)"></i>Đã đóng</span>
-        <span><i style="background:var(--t200)"></i>≥ 200k hoa</span>
+        <span><i style="background:var(--t200)"></i>≥ 200k hoa · ≥ 500k pháo</span>
         <span><i style="background:var(--t1m)"></i>≥ 1tr pháo</span>
         <span><i style="background:var(--t2m)"></i>≥ 2tr pháo</span>
       </div>
@@ -848,7 +848,7 @@ function init3D(){
         u.flowers.forEach(function(sp){ sp.visible = !ghost; });
         var p = faceStamp(u)[0];
         var nv = p.nv;
-        if(t==='t1m' || t==='t2m'){
+        if(+u.amt >= 500000){
           if(!u.spark){
             var sk = new THREE.Sprite(sparkMat);
             sk.renderOrder = 5;
@@ -909,7 +909,7 @@ function init3D(){
     if(!ghost){
       U.forEach(function(u){
         var t = payTier(u);
-        if(t!=='t1m' && t!=='t2m') return;
+        if(!(+u.amt >= 500000)) return;
         if(!u.fxAt) u.fxAt = now + Math.random()*400;
         if(now >= u.fxAt){
           burst(u, t);
