@@ -11,6 +11,9 @@
   --bg:#edf0ee; --panel:#ffffff; --fg:#16201b; --muted:#566660; --line:#d3dad6; --scene:#e2e8e5;
   --paid:#2b9a68; --unpaid:#e5322d; --none:#aeb8b3; --select:#1b6bff; --slab:#bfc9c4; --grid:#c9d2ce;
   --paid-bg:#dcf2e6; --paid-fg:#13573a; --unpaid-bg:#fde3e1; --unpaid-fg:#a3140f;
+  --t200:#d4a017; --t200-bg:#fff3bf; --t200-fg:#7a5600;
+  --t1m:#e06b1a; --t1m-bg:#ffe0c2; --t1m-fg:#8a3208;
+  --t2m:#6b3fa0; --t2m-bg:#efe2ff; --t2m-fg:#3a1d5c;
   --edgep:#0f5636; --edgeu:#8a110d; --hl:#ffe14d; --hl-ink:#7a0b07; --core:#56635d;
   --font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -20,6 +23,9 @@
     --bg:#0e1412; --panel:#151d1a; --fg:#e8f0ec; --muted:#93a49c; --line:#26332e; --scene:#0a0f0d;
     --paid:#2a8a5f; --unpaid:#ff4b3e; --none:#3b4742; --select:#5aa2ff; --slab:#2a3631; --grid:#18231f;
     --paid-bg:#123020; --paid-fg:#86e3b0; --unpaid-bg:#3b1612; --unpaid-fg:#ff9a90;
+    --t200:#e8c547; --t200-bg:#3a2e0a; --t200-fg:#ffe9a0;
+    --t1m:#ff8a3d; --t1m-bg:#3a1c08; --t1m-fg:#ffd0b0;
+    --t2m:#c9a0ff; --t2m-bg:#2a1840; --t2m-fg:#efe2ff;
     --edgep:#5fd1a0; --edgeu:#ffb3ab;
     color-scheme:dark;
   }
@@ -28,6 +34,9 @@
   --bg:#0e1412; --panel:#151d1a; --fg:#e8f0ec; --muted:#93a49c; --line:#26332e; --scene:#0a0f0d;
   --paid:#2a8a5f; --unpaid:#ff4b3e; --none:#3b4742; --select:#5aa2ff; --slab:#2a3631; --grid:#18231f;
   --paid-bg:#123020; --paid-fg:#86e3b0; --unpaid-bg:#3b1612; --unpaid-fg:#ff9a90;
+  --t200:#e8c547; --t200-bg:#3a2e0a; --t200-fg:#ffe9a0;
+  --t1m:#ff8a3d; --t1m-bg:#3a1c08; --t1m-fg:#ffd0b0;
+  --t2m:#c9a0ff; --t2m-bg:#2a1840; --t2m-fg:#efe2ff;
   --edgep:#5fd1a0; --edgeu:#ffb3ab;
   color-scheme:dark;
 }
@@ -73,6 +82,9 @@ button,input,textarea{font:inherit;color:inherit}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:12.5px}
 .pill.paid{background:var(--paid-bg);color:var(--paid-fg)}
 .pill.unpaid{background:var(--unpaid-bg);color:var(--unpaid-fg)}
+.pill.t200{background:var(--t200-bg);color:var(--t200-fg)}
+.pill.t1m{background:var(--t1m-bg);color:var(--t1m-fg)}
+.pill.t2m{background:var(--t2m-bg);color:var(--t2m-fg)}
 
 .panel{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0;overflow:auto}
 .card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px}
@@ -109,8 +121,14 @@ button,input,textarea{font:inherit;color:inherit}
 .filtrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 #fltFloor{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;min-height:34px;cursor:pointer;flex:1 1 140px}
 #fltQ{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-family:var(--mono);font-size:13px;margin:0 0 8px}
-.chip.paidchip{background:var(--paid-bg);color:var(--paid-fg)}
-.chip.paidchip:hover{border-color:var(--paid-fg)}
+.chip.paidchip,.chip.paid{background:var(--paid-bg);color:var(--paid-fg)}
+.chip.paidchip:hover,.chip.paid:hover{border-color:var(--paid-fg)}
+.chip.t200{background:var(--t200-bg);color:var(--t200-fg)}
+.chip.t200:hover{border-color:var(--t200-fg)}
+.chip.t1m{background:var(--t1m-bg);color:var(--t1m-fg)}
+.chip.t1m:hover{border-color:var(--t1m-fg)}
+.chip.t2m{background:var(--t2m-bg);color:var(--t2m-fg);font-weight:700}
+.chip.t2m:hover{border-color:var(--t2m-fg)}
 .hint{margin:0;color:var(--muted);font-size:12.5px}
 .list{flex:1 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line)}
 .frow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -142,6 +160,9 @@ button,input,textarea{font:inherit;color:inherit}
 .cell{border:1px solid transparent;border-radius:6px;padding:8px 0;font-family:var(--mono);font-size:10.5px;font-weight:500;cursor:pointer;text-align:center;min-height:36px;overflow:hidden;white-space:nowrap}
 .cell.paid{background:var(--paid-bg);color:var(--paid-fg);font-weight:700}
 .cell.unpaid{background:var(--hl);color:var(--hl-ink);font-weight:600;border-color:var(--unpaid)}
+.cell.t200{background:var(--t200-bg);color:var(--t200-fg);font-weight:700}
+.cell.t1m{background:var(--t1m-bg);color:var(--t1m-fg);font-weight:700}
+.cell.t2m{background:var(--t2m-bg);color:var(--t2m-fg);font-weight:800;border-color:var(--t2m)}
 .cell[aria-current="true"]{outline:2px solid var(--select);outline-offset:1px}
 .corr{margin:4px 0;padding:5px;text-align:center;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
 .cap{margin:2px 0 4px;font-size:11px;color:var(--muted)}
@@ -159,7 +180,7 @@ button,input,textarea{font:inherit;color:inherit}
 
 <header>
   <h1>Bản đồ thu tiền chung cư</h1>
-  <p class="lede">Căn xanh đã đóng · căn đỏ chưa đóng. Lọc block / tầng / mã căn bên phải — điện thoại: phía dưới.</p>
+  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k · cam ≥1tr · tím ≥2tr. Lọc bên phải — điện thoại: phía dưới.</p>
 </header>
 
 <main class="app">
@@ -181,8 +202,11 @@ button,input,textarea{font:inherit;color:inherit}
 
     <div class="stage" id="stage" role="group" aria-label="Mô hình 3D hai block A và B. Căn đã đóng màu xanh, căn chưa đóng màu đỏ.">
       <div class="legend">
+        <span><i style="background:var(--unpaid)"></i>Chưa đóng</span>
         <span><i style="background:var(--paid)"></i>Đã đóng</span>
-        <span><i style="background:var(--unpaid)"></i>Chưa đóng (nhô ra)</span>
+        <span><i style="background:var(--t200)"></i>≥ 200k</span>
+        <span><i style="background:var(--t1m)"></i>≥ 1tr</span>
+        <span><i style="background:var(--t2m)"></i>≥ 2tr</span>
         <span><i style="background:var(--none)"></i>Tầng không có trong danh sách</span>
       </div>
       <div class="msg" id="msg">Đang tải mô hình 3D…</div>
@@ -205,6 +229,9 @@ button,input,textarea{font:inherit;color:inherit}
         <div class="seg" id="fltPay" role="group" aria-label="Lọc đã đóng">
           <button type="button" data-pay="unpaid" aria-selected="true">Chưa đóng</button>
           <button type="button" data-pay="paid">Đã đóng</button>
+          <button type="button" data-pay="t200">≥200k</button>
+          <button type="button" data-pay="t1m">≥1tr</button>
+          <button type="button" data-pay="t2m">≥2tr</button>
           <button type="button" data-pay="all">Tất cả</button>
         </div>
       </div>
@@ -228,6 +255,17 @@ var $ = function(s){ return document.querySelector(s); };
 var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
 var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
 var fmt = function(n){ return new Intl.NumberFormat('vi-VN').format(n)+' đ'; };
+function payTier(u){
+  var n = +((u && u.amt) || 0);
+  if(n >= 2000000) return 't2m';
+  if(n >= 1000000) return 't1m';
+  if(n >= 200000) return 't200';
+  if(n > 0) return 'paid';
+  return 'unpaid';
+}
+function tierLabel(t){
+  return t==='t2m' ? '≥ 2 triệu' : t==='t1m' ? '≥ 1 triệu' : t==='t200' ? '≥ 200k' : t==='paid' ? 'Đã đóng' : 'Chưa đóng';
+}
 var reduce = false;
 try{ reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 
@@ -314,6 +352,9 @@ function unitsForList(){
     if(state.floor && u.floor!==state.floor) return false;
     if(state.pay==='unpaid' && u.paid) return false;
     if(state.pay==='paid' && !u.paid) return false;
+    if(state.pay==='t200' && (+u.amt)<200000) return false;
+    if(state.pay==='t1m' && (+u.amt)<1000000) return false;
+    if(state.pay==='t2m' && (+u.amt)<2000000) return false;
     if(q && u.code.toLowerCase().indexOf(q)<0) return false;
     return true;
   });
@@ -336,7 +377,7 @@ function renderList(){
     var un = us.filter(function(u){ return !u.paid; }).length;
     h += '<div class="frow"><div class="fl" data-f="'+f+'" data-b="'+b+'" title="Xem mặt bằng tầng '+f+' Block '+b+'"><b>'+f+'</b><small>Block '+b+(state.pay==='unpaid'?' · '+un+' chưa':' · '+us.length+' căn')+'</small></div>';
     h += '<div class="chips">'+us.map(function(u){
-      return '<button type="button" class="chip'+(u.paid?' paidchip':'')+'" data-code="'+u.code+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
+      return '<button type="button" class="chip '+payTier(u)+'" data-code="'+u.code+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
     }).join('')+'</div></div>';
   });
   $('#list').innerHTML = h;
@@ -345,7 +386,7 @@ function renderStrip(){
   var u = state.sel, el = $('#strip');
   if(!u){ el.innerHTML = '<span class="hintline">Bấm vào một căn trên mô hình hoặc trong danh sách để xem chi tiết. Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to.</span>'; return; }
   el.innerHTML = '<span class="code">'+esc(u.code)+'</span><span class="where">Block '+u.blk+' · Tầng '+u.floor+'</span>'+
-    '<span class="pill '+(u.paid?'paid':'unpaid')+'">'+(u.paid?'Đã đóng · '+fmt(u.amt):'Chưa đóng')+'</span>'+
+    '<span class="pill '+payTier(u)+'">'+(u.paid?tierLabel(payTier(u))+' · '+fmt(u.amt):'Chưa đóng')+'</span>'+
     (u.note?'<span class="note">Ghi chú: '+esc(u.note)+'</span>':'');
 }
 function renderPlan(){
@@ -353,7 +394,8 @@ function renderPlan(){
   us.forEach(function(u){ by[u.pos]=u; });
   function cell(k, col, row){
     var u = by[k]; if(!u) return '';
-    return '<button type="button" class="cell '+(u.paid?'paid':'unpaid')+'" style="grid-column:'+col+';grid-row:'+row+'" data-code="'+u.code+'" title="'+(u.paid?'Đã đóng':'Chưa đóng')+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
+    var t = payTier(u);
+    return '<button type="button" class="cell '+t+'" style="grid-column:'+col+';grid-row:'+row+'" data-code="'+u.code+'" title="'+(u.paid?tierLabel(t)+' · '+fmt(u.amt):'Chưa đóng')+'"'+(state.sel&&state.sel.code===u.code?' aria-current="true"':'')+'>'+u.code+'</button>';
   }
   var opts = '';
   for(var f=FLOORS; f>=1; f--){ if(HAVE[f]) opts += '<option value="'+f+'"'+(f===p.f?' selected':'')+'>Tầng '+f+'</option>'; }
@@ -595,11 +637,25 @@ function init3D(){
 
   var matPaid = new THREE.MeshLambertMaterial({color:0x2b9a68});
   var matUnpaid = new THREE.MeshLambertMaterial({color:0xe5322d, emissive:0xe5322d, emissiveIntensity:0.3});
+  var matT200 = new THREE.MeshLambertMaterial({color:0xd4a017, emissive:0xd4a017, emissiveIntensity:0.18});
+  var matT1 = new THREE.MeshLambertMaterial({color:0xe06b1a, emissive:0xe06b1a, emissiveIntensity:0.28});
+  var matT2 = new THREE.MeshLambertMaterial({color:0x6b3fa0, emissive:0x9b6ad8, emissiveIntensity:0.42});
   var matNone = new THREE.MeshLambertMaterial({color:0xaeb8b3, transparent:true, opacity:0.6});
   var slabMat = new THREE.MeshLambertMaterial({color:0xbfc9c4});
   var matCore = new THREE.MeshLambertMaterial({color:0x56635d});
   var edgePaid = new THREE.LineBasicMaterial({color:0x0f5636, transparent:true, opacity:0.45});
   var edgeUnpaid = new THREE.LineBasicMaterial({color:0x8a110d});
+  var edgeT200 = new THREE.LineBasicMaterial({color:0x7a5600});
+  var edgeT1 = new THREE.LineBasicMaterial({color:0x8a3208});
+  var edgeT2 = new THREE.LineBasicMaterial({color:0x3a1d5c});
+  function matsFor(u){
+    var t = payTier(u);
+    if(t==='t2m') return {m:matT2, e:edgeT2, s:1.12};
+    if(t==='t1m') return {m:matT1, e:edgeT1, s:1.08};
+    if(t==='t200') return {m:matT200, e:edgeT200, s:1.04};
+    if(u.paid) return {m:matPaid, e:edgePaid, s:1};
+    return {m:matUnpaid, e:edgeUnpaid, s:1};
+  }
 
   var boxBase = new THREE.BoxGeometry(UW-GAP, H, UD-GAP), boxArm = new THREE.BoxGeometry(UD-GAP, H, UW-GAP);
   var edgesBase = new THREE.EdgesGeometry(boxBase), edgesArm = new THREE.EdgesGeometry(boxArm);
@@ -619,12 +675,16 @@ function init3D(){
     U.forEach(function(u,i){
       var x = (i%COLS)*CW, y = Math.floor(i/COLS)*CH, fs = Math.min(40,(CW-22)/(u.code.length*0.62));
       c.font = '700 '+Math.round(fs)+'px "IBM Plex Mono", ui-monospace, monospace';
-      if(u.paid){
-        c.lineWidth = 6; c.strokeStyle = 'rgba(5,40,24,0.6)'; c.strokeText(u.code, x+CW/2, y+CH/2+1);
-        c.fillStyle = '#ffffff'; c.fillText(u.code, x+CW/2, y+CH/2+1);
-      } else {
+      var t = payTier(u);
+      if(t==='unpaid'){
         c.fillStyle = hl; rr(c, x+4, y+6, CW-8, CH-12, 9); c.fill();
         c.fillStyle = ink; c.fillText(u.code, x+CW/2, y+CH/2+1);
+      } else {
+        if(t==='t2m'){ c.fillStyle = '#6b3fa0'; rr(c, x+4, y+6, CW-8, CH-12, 9); c.fill(); }
+        else if(t==='t1m'){ c.fillStyle = '#e06b1a'; rr(c, x+4, y+6, CW-8, CH-12, 9); c.fill(); }
+        else if(t==='t200'){ c.fillStyle = '#d4a017'; rr(c, x+4, y+6, CW-8, CH-12, 9); c.fill(); }
+        c.lineWidth = 6; c.strokeStyle = 'rgba(5,40,24,0.55)'; c.strokeText(u.code, x+CW/2, y+CH/2+1);
+        c.fillStyle = '#ffffff'; c.fillText(u.code, x+CW/2, y+CH/2+1);
       }
     });
     atlasTex.needsUpdate = true;
@@ -658,15 +718,15 @@ function init3D(){
   });
   var meshes = [], unpaidMeshes = [];
   U.forEach(function(u,i){
-    var s = SLOT[u.pos], arm = s.t!=='base', n = NRM[s.t];
-    var m = new THREE.Mesh(arm ? boxArm : boxBase, u.paid ? matPaid : matUnpaid);
+    var s = SLOT[u.pos], arm = s.t!=='base', n = NRM[s.t], mk = matsFor(u);
+    var m = new THREE.Mesh(arm ? boxArm : boxBase, mk.m);
     var bx = s.t==='base' ? s.x : (s.t==='L' ? -3.9 : 3.9), bz = s.t==='base' ? 0 : s.z;
     u.baseX = bx; u.baseZ = bz; u.nrm = n;
     var x = bx, z = bz;
     if(!u.paid){ x += n.o[0]*0.24; z += n.o[2]*0.24; }
     m.position.set(-x, (u.floor-1)*FH + FH/2, -ZOFF-z);
     m.userData.unit = u; u.mesh = m; u.slot = s; u.arm = arm; u.labels = [];
-    m.add(new THREE.LineSegments(arm ? edgesArm : edgesBase, u.paid ? edgePaid : edgeUnpaid));
+    m.add(new THREE.LineSegments(arm ? edgesArm : edgesBase, mk.e));
     var lg = new THREE.PlaneGeometry(LW, LH), uv = lg.attributes.uv;
     var ci = i%COLS, ri = Math.floor(i/COLS);
     var u0 = ci*CW/ATL, u1 = (ci+1)*CW/ATL, v1 = 1-ri*CH/ATL, v0 = 1-(ri+1)*CH/ATL;
@@ -906,7 +966,8 @@ function init3D(){
     hover = u;
     if(!u){ hoverBox.visible = false; tip.hidden = true; dom.style.cursor = ''; return; }
     u.mesh.getWorldPosition(hoverBox.position); u.mesh.getWorldQuaternion(hoverBox.quaternion); hoverBox.visible = true; dom.style.cursor = 'pointer';
-    tip.innerHTML = '<span class="dot" style="background:'+(u.paid?'var(--paid)':'var(--unpaid)')+'"></span><b>'+esc(u.code)+'</b> · Tầng '+u.floor+' · '+(u.paid?'Đã đóng · '+fmt(u.amt):'Chưa đóng');
+    var t = payTier(u);
+      tip.innerHTML = '<span class="dot" style="background:var(--'+t+')"></span><b>'+esc(u.code)+'</b> · Tầng '+u.floor+' · '+(u.paid?tierLabel(t)+' · '+fmt(u.amt):'Chưa đóng');
     tip.hidden = false;
     if(e){
       var r = host.getBoundingClientRect(), x = e.clientX-r.left+14, y = e.clientY-r.top+14;
@@ -966,6 +1027,9 @@ function init3D(){
     controls.update();
     var s = reduce ? 0.5 : 0.5+0.5*Math.sin(now/1000*2.6);
     matUnpaid.emissiveIntensity = 0.16 + 0.34*s;
+    matT200.emissiveIntensity = 0.10 + 0.14*s;
+    matT1.emissiveIntensity = 0.18 + 0.22*s;
+    matT2.emissiveIntensity = 0.28 + 0.32*s;
     selMat.opacity = 0.25 + 0.3*s;
     renderer.render(scene, camera);
   }
@@ -975,9 +1039,10 @@ function init3D(){
     unpaidMeshes.length = 0;
     U.forEach(function(u){
       var m = u.mesh; if(!m) return;
-      m.material = u.paid ? matPaid : matUnpaid;
+      var mk = matsFor(u);
+      m.material = mk.m;
       var ls = m.children && m.children[0];
-      if(ls && ls.isLineSegments) ls.material = u.paid ? edgePaid : edgeUnpaid;
+      if(ls && ls.isLineSegments) ls.material = mk.e;
       var x = u.baseX, z = u.baseZ, nn = u.nrm;
       if(!u.paid && nn){ x += nn.o[0]*0.24; z += nn.o[2]*0.24; }
       m.position.set(-x, (u.floor-1)*FH + FH/2, -ZOFF-z);
