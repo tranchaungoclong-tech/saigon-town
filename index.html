@@ -796,9 +796,9 @@ function init3D(){
   function makeBloom(){
     var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     var c = cv.getContext('2d');
-    c.beginPath(); c.arc(64,64,58,0,Math.PI*2);
-    c.fillStyle = 'rgba(255,225,74,0.95)'; c.fill();
-    c.strokeStyle = '#fff8d0'; c.lineWidth = 6; c.stroke();
+    c.beginPath(); c.arc(64,64,60,0,Math.PI*2);
+    c.fillStyle = '#ffe14d'; c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 8; c.stroke();
     for(var i=0;i<6;i++){
       var a = -Math.PI/2 + i*Math.PI/3;
       c.beginPath();
@@ -828,26 +828,43 @@ function init3D(){
   }
   var flowerMat = new THREE.SpriteMaterial({map:makeBloom(), transparent:true, depthWrite:false});
   var sparkMat = new THREE.SpriteMaterial({map:makeSpark(), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending});
-  function faceOut(u){
-    var n = (u.nrm && u.nrm.o) || [0,0,1];
-    var d = ((u.arm ? (UW-GAP) : (UD-GAP))/2) + 0.06;
-    return {x:-n[0]*d, y:0.28, z:-n[2]*d};
+  function clearFlowers(u){
+    if(u.flowers) u.flowers.forEach(function(sp){ u.mesh.remove(sp); });
+    u.flowers = [];
+    if(u.flower){ u.mesh.remove(u.flower); u.flower = null; }
+  }
+  function faceStamp(u){
+    var n = u.nrm || NRM.base;
+    var dMain = (UD-GAP)/2 + 0.07;
+    var dSide = (UW-GAP)/2 + 0.07;
+    var side = u.arm ? [[0,0,1],[0,0,-1]] : [[1,0,0],[-1,0,0]];
+    return [
+      {nv:n.o, d:dMain}, {nv:n.i, d:dMain},
+      {nv:side[0], d:dSide}, {nv:side[1], d:dSide}
+    ];
   }
   function syncDecor(){
     U.forEach(function(u){
       var t = payTier(u);
       var want = t==='t200' || t==='t1m' || t==='t2m';
       if(want && u.mesh){
-        var sc = t==='t2m' ? 0.62 : t==='t1m' ? 0.55 : 0.48;
-        var p = faceOut(u);
-        if(!u.flower){
-          var sp = new THREE.Sprite(flowerMat);
-          sp.renderOrder = 4;
-          u.mesh.add(sp); u.flower = sp;
+        var sc = t==='t2m' ? 0.78 : t==='t1m' ? 0.72 : 0.68;
+        if(!u.flowers || u.flowers.length!==4){
+          clearFlowers(u);
+          faceStamp(u).forEach(function(f){
+            var nv = f.nv, tx = -nv[2]*0.52, tz = nv[0]*0.52;
+            var sp = new THREE.Sprite(flowerMat);
+            sp.scale.set(sc, sc, 1);
+            sp.position.set(-nv[0]*f.d + tx, 0.30, -nv[2]*f.d + tz);
+            sp.renderOrder = 4;
+            u.mesh.add(sp); u.flowers.push(sp);
+          });
+        } else {
+          u.flowers.forEach(function(sp){ sp.scale.set(sc, sc, 1); sp.visible = !ghost; });
         }
-        u.flower.scale.set(sc, sc, 1);
-        u.flower.position.set(p.x, p.y, p.z);
-        u.flower.visible = !ghost;
+        u.flowers.forEach(function(sp){ sp.visible = !ghost; });
+        var p = faceStamp(u)[0];
+        var nv = p.nv;
         if(t==='t1m' || t==='t2m'){
           if(!u.spark){
             var sk = new THREE.Sprite(sparkMat);
@@ -855,13 +872,13 @@ function init3D(){
             u.mesh.add(sk); u.spark = sk;
           }
           u.spark.scale.set(0.38, 0.38, 1);
-          u.spark.position.set(p.x, p.y+0.28, p.z);
+          u.spark.position.set(-nv[0]*p.d, 0.38, -nv[2]*p.d);
           u.spark.visible = !ghost;
         } else if(u.spark){
           u.mesh.remove(u.spark); u.spark = null;
         }
       } else {
-        if(u.flower){ u.mesh.remove(u.flower); u.flower = null; }
+        clearFlowers(u);
         if(u.spark){ u.mesh.remove(u.spark); u.spark = null; }
       }
     });
