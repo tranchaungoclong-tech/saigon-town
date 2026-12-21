@@ -9,6 +9,7 @@ https://docs.google.com/spreadsheets/d/1LpKXvJvRXZLfObfDkdEXvtiAe5hSv8ZC/edit?gi
 - Amount **0** → red (unpaid)
 - Amount **> 0** → green (paid)
 - Each Block sign shows **VND collected**
+- VPBank QR (TRAN NGOC DINH DUYEN) sits to the right of Block A and always faces the camera
 - Residents filter by Block / floor / unpaid / unit code
 - **Refresh** reads the Sheet now. The page also re-reads about every 20 seconds.
 

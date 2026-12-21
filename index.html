@@ -721,6 +721,7 @@ function init3D(){
   BLOCKS.forEach(function(b){
     addLabel({kind:'sign', blk:b, pw:1024, ph:480, sw:12.6, sh:5.9, x:CX[b], y:FLOORS*FH+4.4});
   });
+  addLabel({kind:'qr', pw:768, ph:1280, sw:9.8, sh:16.4, x:CX.A-14.4, y:11.4, z:1.6});
   function drawStar(c,x,y,r){
     c.save(); c.translate(x,y); c.beginPath();
     for(var i=0;i<10;i++){
@@ -749,6 +750,7 @@ function init3D(){
     c.beginPath(); c.moveTo(x-34,y-4); c.lineTo(x,y-36); c.lineTo(x+34,y-4); c.fill();
   }
   var css, g = function(n){ return css.getPropertyValue(n).trim(); };
+  var qrImg = new Image();
   function drawLabel(L){
     var c = L.cv.getContext('2d'); c.clearRect(0,0,L.pw,L.ph);
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -756,6 +758,39 @@ function init3D(){
       c.font = '600 44px "IBM Plex Mono", ui-monospace, monospace';
       c.fillStyle = L.dim ? g('--none') : g('--fg');
       c.fillText(L.text, L.pw/2, L.ph/2+2);
+    } else if(L.kind==='qr'){
+      c.fillStyle = 'rgba(255,255,255,0.97)';
+      rr(c, 14, 14, L.pw-28, L.ph-28, 36); c.fill();
+      c.strokeStyle = 'rgba(22,32,27,0.16)'; c.lineWidth = 5; c.stroke();
+      c.fillStyle = '#13573a';
+      c.font = '800 46px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillText('Thí chủ ơi 🙏', L.pw/2, 70);
+      c.font = '700 32px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--fg') || '#16201b';
+      c.fillText('Ủng hộ tiền lát gạch tầng thường', L.pw/2, 122);
+      c.fillText('vào tài khoản dưới nha.', L.pw/2, 162);
+      c.font = '600 28px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = '#a3140f';
+      c.fillText('Tùy tâm — min 100.000 VNĐ', L.pw/2, 208);
+      c.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';
+      c.fillStyle = g('--muted') || '#566660';
+      c.fillText('Quét QR là công đức · căn xanh là phúc', L.pw/2, 246);
+      var ready = qrImg.complete && qrImg.naturalWidth;
+      var top = 272, box = L.pw-72, hBox = L.ph-top-40;
+      if(ready){
+        var iw = qrImg.naturalWidth, ih = qrImg.naturalHeight;
+        var sx = 16, sw = Math.max(1, iw-24);
+        var sc = Math.min(box/sw, hBox/ih);
+        var dw = sw*sc, dh = ih*sc;
+        var dx = (L.pw-dw)/2, dy = top + (hBox-dh)/2;
+        rr(c, dx-8, dy-8, dw+16, dh+16, 18); c.save(); c.clip();
+        c.drawImage(qrImg, sx, 0, sw, ih, dx, dy, dw, dh);
+        c.restore();
+      } else {
+        c.fillStyle = g('--muted') || '#566660';
+        c.font = '600 28px "Be Vietnam Pro", system-ui, sans-serif';
+        c.fillText('Đang tải mã QR…', L.pw/2, L.ph/2+40);
+      }
     } else {
       var s = stats[L.blk] || {sum:0, unpaid:0, paid:0};
       c.fillStyle = 'rgba(255,255,255,0.96)';
@@ -780,6 +815,8 @@ function init3D(){
     }
     L.tex.needsUpdate = true;
   }
+  qrImg.onload = function(){ labels.forEach(function(L){ if(L.kind==='qr') drawLabel(L); }); };
+  qrImg.src = 'qr-vpbank.png';
 
   // khung chọn và rê chuột
   var hoverBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(UW-GAP+0.16, FH-GAP+0.1, UD-GAP+0.16)), new THREE.LineBasicMaterial({color:0xffffff}));
