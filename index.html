@@ -793,25 +793,22 @@ function init3D(){
     blockGroups[u.blk].add(m); meshes.push(m); if(!u.paid) unpaidMeshes.push(m);
   });
 
-  function makeBloom(kind){
-    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  function makeBloom(){
+    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     var c = cv.getContext('2d');
-    function petal(x,y,r,col){
-      for(var i=0;i<8;i++){
-        var a = i*Math.PI/4 - Math.PI/2;
-        c.beginPath();
-        c.ellipse(x+Math.cos(a)*r*0.62, y+Math.sin(a)*r*0.62, r*0.48, r*0.30, a, 0, Math.PI*2);
-        c.fillStyle = col; c.fill();
-        c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 4; c.stroke();
-      }
-      c.beginPath(); c.arc(x,y,r*0.32,0,Math.PI*2); c.fillStyle='#ffe14d'; c.fill();
-      c.strokeStyle='#fff6c4'; c.lineWidth=5; c.stroke();
+    c.beginPath(); c.arc(64,64,58,0,Math.PI*2);
+    c.fillStyle = 'rgba(255,225,74,0.95)'; c.fill();
+    c.strokeStyle = '#fff8d0'; c.lineWidth = 6; c.stroke();
+    for(var i=0;i<6;i++){
+      var a = -Math.PI/2 + i*Math.PI/3;
+      c.beginPath();
+      c.ellipse(64+Math.cos(a)*22, 64+Math.sin(a)*22, 18, 12, a, 0, Math.PI*2);
+      c.fillStyle = '#ff3d6a'; c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
     }
-    if(kind==='big'){
-      petal(78,150,46,'#ff4d73'); petal(178,138,40,'#ff8ab0'); petal(128,88,58,'#e6325a');
-    } else {
-      petal(128,128,78,'#ff3d6a');
-    }
+    c.beginPath(); c.arc(64,64,14,0,Math.PI*2);
+    c.fillStyle = '#ffe14d'; c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
     var tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; return tex;
   }
   function makeSpark(){
@@ -829,39 +826,36 @@ function init3D(){
     c.closePath(); c.fill();
     var tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; return tex;
   }
-  var flowerMat = new THREE.SpriteMaterial({map:makeBloom('one'), transparent:true, depthTest:false, depthWrite:false});
-  var bouquetMat = new THREE.SpriteMaterial({map:makeBloom('big'), transparent:true, depthTest:false, depthWrite:false});
-  var sparkMat = new THREE.SpriteMaterial({map:makeSpark(), transparent:true, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending});
-  function faceOut(u, extra){
-    extra = extra || 0;
+  var flowerMat = new THREE.SpriteMaterial({map:makeBloom(), transparent:true, depthWrite:false});
+  var sparkMat = new THREE.SpriteMaterial({map:makeSpark(), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending});
+  function faceOut(u){
     var n = (u.nrm && u.nrm.o) || [0,0,1];
-    var d = ((u.arm ? (UW-GAP) : (UD-GAP))/2) + 1.15 + extra;
-    return {x:-n[0]*d, y:0.15, z:-n[2]*d};
+    var d = ((u.arm ? (UW-GAP) : (UD-GAP))/2) + 0.06;
+    return {x:-n[0]*d, y:0.28, z:-n[2]*d};
   }
   function syncDecor(){
     U.forEach(function(u){
       var t = payTier(u);
       var want = t==='t200' || t==='t1m' || t==='t2m';
       if(want && u.mesh){
-        var sc = t==='t2m' ? 3.6 : t==='t1m' ? 3.0 : 2.4;
-        var p = faceOut(u, t==='t200' ? 0 : 0.25);
+        var sc = t==='t2m' ? 0.62 : t==='t1m' ? 0.55 : 0.48;
+        var p = faceOut(u);
         if(!u.flower){
-          var sp = new THREE.Sprite((t==='t2m'||t==='t1m') ? bouquetMat : flowerMat);
-          sp.renderOrder = 20;
+          var sp = new THREE.Sprite(flowerMat);
+          sp.renderOrder = 4;
           u.mesh.add(sp); u.flower = sp;
         }
-        u.flower.material = (t==='t2m'||t==='t1m') ? bouquetMat : flowerMat;
         u.flower.scale.set(sc, sc, 1);
         u.flower.position.set(p.x, p.y, p.z);
         u.flower.visible = !ghost;
         if(t==='t1m' || t==='t2m'){
           if(!u.spark){
             var sk = new THREE.Sprite(sparkMat);
-            sk.renderOrder = 21;
+            sk.renderOrder = 5;
             u.mesh.add(sk); u.spark = sk;
           }
-          u.spark.scale.set(sc*0.7, sc*0.7, 1);
-          u.spark.position.set(p.x, p.y+0.9, p.z);
+          u.spark.scale.set(0.38, 0.38, 1);
+          u.spark.position.set(p.x, p.y+0.28, p.z);
           u.spark.visible = !ghost;
         } else if(u.spark){
           u.mesh.remove(u.spark); u.spark = null;
@@ -1245,14 +1239,9 @@ function init3D(){
     selMat.opacity = 0.25 + 0.3*s;
     if(!reduce){
       U.forEach(function(u,i){
-        if(u.flower && u.flower.visible){
-          var p = faceOut(u, payTier(u)==='t200' ? 0 : 0.25);
-          u.flower.position.y = p.y + 0.18*Math.sin(now/380 + i);
-          if(u.spark && u.spark.visible){
-            var pulse = 0.85 + 0.25*Math.sin(now/220 + i);
-            var sc = payTier(u)==='t2m' ? 3.6 : 3.0;
-            u.spark.scale.set(sc*0.7*pulse, sc*0.7*pulse, 1);
-          }
+        if(u.spark && u.spark.visible){
+          var pulse = 0.9 + 0.12*Math.sin(now/240 + i);
+          u.spark.scale.set(0.38*pulse, 0.38*pulse, 1);
         }
       });
     }
