@@ -8,7 +8,7 @@ https://docs.google.com/spreadsheets/d/1LpKXvJvRXZLfObfDkdEXvtiAe5hSv8ZC/edit?gi
 
 - Amount **0** → red (unpaid)
 - Amount **> 0** → green (paid)
-- **≥ 200,000** gold + small flower badge on the unit · **≥ 500,000** fireworks · **≥ 1,000,000** orange + bigger fireworks · **≥ 2,000,000** purple + fireworks
+- **≥ 200,000** gold + small flower badge on the unit · **≥ 500,000** small fireworks + unit-code plate above the unit · **≥ 1,000,000** orange · **≥ 2,000,000** purple
 - After **18:00** the sky turns night (stars + moon). At **07:00** it turns day again. Uses the viewer’s local clock.
 - Each Block sign shows **VND collected**
 - VPBank QR (TRAN NGOC DINH DUYEN) sits to the right of Block A and always faces the camera. Click it to enlarge for phone scan.
