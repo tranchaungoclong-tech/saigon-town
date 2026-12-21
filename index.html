@@ -200,7 +200,7 @@ button,input,textarea{font:inherit;color:inherit}
 
 <header>
   <h1>Bản đồ thu tiền chung cư</h1>
-  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k có hoa · ≥500k pháo bông · cam ≥1tr / tím ≥2tr. Lọc bên phải — điện thoại: phía dưới.</p>
+  <p class="lede">Đỏ chưa đóng · xanh đã đóng · vàng ≥200k có hoa · ≥500k pháo bông · cam ≥1tr / tím ≥2tr. Sau 18h trời tối, 7h sáng lại trắng. Lọc bên phải — điện thoại: phía dưới.</p>
 </header>
 
 <main class="app">
@@ -915,7 +915,7 @@ function init3D(){
   var fxGeo = new THREE.BufferGeometry();
   fxGeo.setAttribute('position', new THREE.BufferAttribute(fxP, 3));
   fxGeo.setAttribute('color', new THREE.BufferAttribute(fxC, 3));
-  var fxMat = new THREE.PointsMaterial({size:7, vertexColors:true, transparent:true, opacity:1, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending, sizeAttenuation:false});
+  var fxMat = new THREE.PointsMaterial({size:22, map:sparkMat.map, vertexColors:true, transparent:true, opacity:1, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending, sizeAttenuation:false});
   var fxPts = new THREE.Points(fxGeo, fxMat); fxPts.frustumCulled = false; fxPts.renderOrder = 22; scene.add(fxPts);
   var sparks = [];
   var flashes = [];
@@ -938,27 +938,30 @@ function init3D(){
     var q = u.mesh.parent && u.mesh.parent.quaternion;
     var out = new THREE.Vector3(-n[0], 0.35, -n[2]);
     if(q) out.applyQuaternion(q);
-    var off = 0.6; // phao nho, no ngay tu can
-    var x=_wp.x+out.x*off, y=_wp.y+0.1, z=_wp.z+out.z*off;
-    var nSpark = t==='t2m' ? 32 : t==='t1m' ? 26 : 20;
+    var off = t==='t2m' ? 1.9 : t==='t1m' ? 1.7 : 1.4;
+    var x=_wp.x+out.x*off, y=_wp.y+0.7, z=_wp.z+out.z*off;
+    var nSpark = t==='t2m' ? 220 : t==='t1m' ? 150 : 100;
     var pal = t==='t2m'
       ? [[1,0.55,1],[1,0.9,0.25],[0.45,0.9,1],[1,1,1],[0.85,0.35,1]]
-      : [[1,0.2,0.05],[1,0.55,0.08],[1,0.85,0.15],[1,1,0.55],[1,0.95,0.85]];
+      : t==='t1m'
+      ? [[1,0.2,0.05],[1,0.55,0.08],[1,0.85,0.15],[1,1,0.55],[1,0.95,0.85]]
+      : [[1,0.85,0.2],[1,0.55,0.1],[1,1,0.75],[1,0.35,0.05],[1,0.95,0.55]];
     for(var i=0;i<nSpark;i++){
       if(sparks.length>=FXN) sparks.shift();
       var a = Math.random()*Math.PI*2, p = Math.random()*Math.PI;
-      var sp = 0.7 + Math.random()*(t==='t2m'?1.7:t==='t1m'?1.4:1.1);
+      var sp = 4.2 + Math.random()*(t==='t2m'?7.5:t==='t1m'?5.6:4.2);
       var col = pal[i%pal.length];
       sparks.push({
         x:x, y:y, z:z,
         vx: Math.sin(p)*Math.cos(a)*sp,
-        vy: Math.abs(Math.cos(p))*sp + 0.8,
+        vy: Math.abs(Math.cos(p))*sp + 3.4,
         vz: Math.sin(p)*Math.sin(a)*sp,
         r:col[0], g:col[1], b:col[2],
-        life: 0.5+Math.random()*0.4
+        life: 1.5+Math.random()*0.9,
+        kind:'shell'
       });
     }
-    var nGlit = t==='t2m' ? 70 : 40;
+    var nGlit = t==='t2m' ? 70 : t==='t1m' ? 50 : 28;
     for(var i=0;i<nGlit;i++){
       if(sparks.length>=FXN) sparks.shift();
       var a = Math.random()*Math.PI*2;
