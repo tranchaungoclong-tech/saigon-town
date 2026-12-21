@@ -882,23 +882,25 @@ function init3D(){
     var q = u.mesh.parent && u.mesh.parent.quaternion;
     var out = new THREE.Vector3(-n[0], 0.2, -n[2]);
     if(q) out.applyQuaternion(q);
-    var x=_wp.x+out.x*1.4, y=_wp.y+0.4, z=_wp.z+out.z*1.4;
-    var nSpark = t==='t2m' ? 90 : 64;
+    var mini = t!=='t1m' && t!=='t2m'; // 500k - duoi 1tr: phao nho tu can
+    var off = mini ? 0.6 : 1.4;
+    var x=_wp.x+out.x*off, y=_wp.y+(mini?0.1:0.4), z=_wp.z+out.z*off;
+    var nSpark = mini ? 20 : t==='t2m' ? 90 : 64;
     var pal = t==='t2m'
       ? [[0.92,0.55,1],[1,0.85,0.25],[1,0.55,0.9],[1,1,1]]
       : [[1,0.35,0.05],[1,0.72,0.12],[1,0.95,0.45],[1,1,0.85]];
     for(var i=0;i<nSpark;i++){
       if(sparks.length>=FXN) sparks.shift();
       var a = Math.random()*Math.PI*2, p = Math.random()*Math.PI;
-      var sp = 2.4 + Math.random()*(t==='t2m'?5.2:3.8);
+      var sp = mini ? 0.7 + Math.random()*1.1 : 2.4 + Math.random()*(t==='t2m'?5.2:3.8);
       var col = pal[i%pal.length];
       sparks.push({
         x:x, y:y, z:z,
         vx: Math.sin(p)*Math.cos(a)*sp,
-        vy: Math.abs(Math.cos(p))*sp + 2.2,
+        vy: Math.abs(Math.cos(p))*sp + (mini?0.8:2.2),
         vz: Math.sin(p)*Math.sin(a)*sp,
         r:col[0], g:col[1], b:col[2],
-        life: 1.1+Math.random()*0.7
+        life: mini ? 0.5+Math.random()*0.4 : 1.1+Math.random()*0.7
       });
     }
   }
