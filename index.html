@@ -215,7 +215,6 @@ button,input,textarea{font:inherit;color:inherit}
       <label class="sw" for="ghost"><input type="checkbox" id="ghost">Làm mờ căn đã đóng</label>
       <label class="sw" for="spin"><input type="checkbox" id="spin">Tự xoay</label>
       <button type="button" class="btn btn-go js-refresh" title="Đọc lại số tiền">↻ Refresh</button>
-      <span id="liveStatus" class="liveoff"></span>
     </div>
 
     <div class="stage" id="stage" role="group" aria-label="Mô hình 3D hai block A và B. Căn đã đóng màu xanh, căn chưa đóng màu đỏ.">
@@ -225,7 +224,6 @@ button,input,textarea{font:inherit;color:inherit}
         <span><i style="background:var(--t200)"></i>≥ 200k hoa</span>
         <span><i style="background:var(--t1m)"></i>≥ 1tr pháo</span>
         <span><i style="background:var(--t2m)"></i>≥ 2tr pháo</span>
-        <span><i style="background:var(--none)"></i>Tầng không có trong danh sách</span>
       </div>
       <div class="msg" id="msg">Đang tải mô hình 3D…</div>
       <div class="tip" id="tip" hidden></div>
@@ -321,10 +319,6 @@ function pickPlan(){
   for(var f=FLOORS; f>=1; f--){ if((idx['A'+f]||[]).some(function(u){return !u.paid;})){ state.plan.f=f; break; } }
 }
 rebuild();
-var legendEl = document.querySelector('.legend');
-if(legendEl && MISSING.length){
-  legendEl.lastElementChild.lastChild.textContent = 'Tầng '+MISSING.join(', ')+' không có trong danh sách';
-}
 
 var state = {sel:null, tab:'ALL', plan:{b:'A', f:FLOORS}, pay:'unpaid', q:'', floor:0};
 (function(){ pickPlan(); })();
