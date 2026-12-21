@@ -9,6 +9,7 @@ https://docs.google.com/spreadsheets/d/1LpKXvJvRXZLfObfDkdEXvtiAe5hSv8ZC/edit?gi
 - Amount **0** → red (unpaid)
 - Amount **> 0** → green (paid)
 - **≥ 200,000** gold + small flower badge on the unit · **≥ 1,000,000** orange + fireworks · **≥ 2,000,000** purple + fireworks
+- After **18:00** the sky turns night (stars + moon). At **07:00** it turns day again. Uses the viewer’s local clock.
 - Each Block sign shows **VND collected**
 - VPBank QR (TRAN NGOC DINH DUYEN) sits to the right of Block A and always faces the camera. Click it to enlarge for phone scan.
 - **Thí chủ vàng** billboard sits to the left of Block B (trophy + top 10). Click a row to fly the camera there. QR stays to the right of Block A.
